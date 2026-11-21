@@ -2,10 +2,12 @@
  * Fabric object builders (ADR-006): one small function per entity type.
  * These import fabric — allowed ONLY inside graphics-engine (ERR-001).
  */
-import { Rect, Circle, Ellipse, Triangle, Polygon, Line, Path, FabricText, Shadow as FabricShadow } from 'fabric';
+import { Rect, Circle, Ellipse, Triangle, Polygon, Line, Path, Polyline, FabricText, Shadow as FabricShadow } from 'fabric';
 import type { FabricObject } from 'fabric';
 import type { AnyCanvasEntity, ShapeEntity, TextEntity, ConnectorEntity, FrameEntity, PathEntity } from '@bayan/document-model';
 import { paintOptions, fabricClassForShape, rectRadius, polygonPoints, textOptions } from './entity-mapping';
+import { isArchitectClean } from './style-renderer';
+import { StyleRenderer } from './style-renderer';
 
 function commonPaint(entity: AnyCanvasEntity): Record<string, unknown> {
   const paint = paintOptions(entity);
@@ -79,14 +81,56 @@ export function buildFrame(entity: FrameEntity): FabricObject {
   return new Rect({ ...commonPaint(entity), fill: entity.backgroundColor ?? null, strokeDashArray: [4, 4] });
 }
 
-/** Path -> first-segment Line placeholder; full Rough integration lands in P3.4. */
-export function buildPath(entity: PathEntity): FabricObject {
+/**
+ * Path -> vector stroke. Architect preset renders clean polylines;
+ * Artist/Cartoonist render Rough.js drawables (vector, never rasterized —
+ * ERR-002) via the shared StyleRenderer cache keyed by (id, geometry, style).
+ */
+export function buildPath(entity: PathEntity, styleRenderer?: StyleRenderer): FabricObject {
   const common = commonPaint(entity);
-  const paint = paintOptions(entity);
-  const pts = entity.points.slice(0, 2).map((p) => [p.x, p.y]);
-  const flat = pts.flat();
-  const coords = (flat.length >= 4 ? flat : [0, 0, paint.width, paint.height]) as [number, number, number, number];
-  return new Line(coords, common);
+  const points = entity.points.map((p) => ({ x: p.x, y: p.y }));
+  if (points.length < 2) {
+    return new Circle({ ...common, left: points[0]?.x ?? 0, top: points[0]?.y ?? 0, radius: 1 });
+  }
+  if (isArchitectClean(entity)) {
+    const coords = points.map((p) => ({ x: p.x, y: p.y }));
+    return new Polyline(coords, { ...common, fill: undefined });
+  }
+  const renderer = styleRenderer ?? new StyleRenderer();
+  const drawable = renderer.drawableForPath(entity, points, entity.closed);
+  const d = drawableOpsToSvgPath(drawable.sets);
+  return new Path(d, { ...common, fill: undefined });
+}
+
+/** Convert rough OpSets to an SVG path d-string (vector, never rasterized). */
+export function drawableOpsToSvgPath(sets: Array<{ type: string; ops: Array<{ op: string; data: number[] }> }>): string {
+  const parts: string[] = [];
+  for (const set of sets) {
+    if (set.type !== 'path') continue;
+    const segments: string[] = [];
+    for (const op of set.ops) {
+      const segment = opToSegment(op);
+      if (segment !== '') segments.push(segment);
+    }
+    if (segments.length > 0) parts.push(segments.join(' '));
+  }
+  return parts.join(' ');
+}
+
+function opToSegment(op: { op: string; data: number[] }): string {
+  // rough.js always emits complete data arrays per op type — tuple casts keep
+  // the arithmetic branch-free (noUncheckedIndexedAccess otherwise adds ?? here).
+  if (op.op === 'move') {
+    const [x, y] = op.data as unknown as [number, number];
+    return `M${x} ${y}`;
+  }
+  if (op.op === 'lineTo') {
+    const [x, y] = op.data as unknown as [number, number];
+    return `L${x} ${y}`;
+  }
+  if (op.op !== 'bcurveTo') return '';
+  const [x1, y1, x2, y2, x, y] = op.data as unknown as [number, number, number, number, number, number];
+  return `C${x1} ${y1} ${x2} ${y2} ${x} ${y}`;
 }
 
 /** Map any drawable entity to a Fabric object; null for asset-backed types (P4). */
