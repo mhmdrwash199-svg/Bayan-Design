@@ -22,6 +22,9 @@ import {
   FolderOpen,
   Save,
   SaveAll,
+  Group,
+  Ungroup,
+  Copy,
 } from '@bayan/ui-kit';
 import { useUiStore } from '../../stores/ui-store';
 import { useDocStore } from '../../stores/doc-store';
@@ -98,6 +101,9 @@ export const PENDING_COMMANDS: Command[] = [
 export const HISTORY_COMMANDS: Command[] = [
   { id: 'edit.undo', labelKey: 'app.quickActions.undo', icon: Undo2, shortcut: 'Ctrl+Z', group: 'actions', run: () => useDocStore.getState().undo() },
   { id: 'edit.redo', labelKey: 'app.quickActions.redo', icon: Redo2, shortcut: 'Ctrl+Shift+Z', group: 'actions', run: () => useDocStore.getState().redo() },
+  { id: 'edit.group', labelKey: 'app.edit.group', icon: Group, shortcut: 'Ctrl+G', group: 'actions', run: () => useDocStore.getState().groupSelected() },
+  { id: 'edit.ungroup', labelKey: 'app.edit.ungroup', icon: Ungroup, shortcut: 'Ctrl+Shift+G', group: 'actions', run: () => useDocStore.getState().ungroupSelected() },
+  { id: 'edit.duplicate', labelKey: 'app.edit.duplicate', icon: Copy, shortcut: 'Ctrl+D', group: 'actions', run: () => useDocStore.getState().duplicateSelected() },
 ];
 
 export const APP_COMMANDS: Command[] = [

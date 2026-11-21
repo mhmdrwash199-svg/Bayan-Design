@@ -1,12 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { SlidersHorizontal } from '@bayan/ui-kit';
 import { Panel } from '@bayan/ui-kit';
 import { useUiStore } from '../../stores/ui-store';
-import { EmptyState } from '../layers/layers-panel';
+import { InspectorBody } from './inspector-body';
 
 /**
  * Region 5 (design.md §8.2): Properties Inspector (260–300px, collapsible).
- * Phase 1: empty state until selection exists; full inspector in Phase 3.5.
+ * Style fields for the current selection (P3.5); empty state otherwise.
  */
 export function InspectorPanel() {
   const { t } = useTranslation();
@@ -20,7 +19,7 @@ export function InspectorPanel() {
       onToggleCollapsed={toggle}
       ariaLabel={t('app.panels.inspector')}
     >
-      <EmptyState icon={SlidersHorizontal} message={t('app.panels.emptyInspector')} />
+      <InspectorBody />
     </Panel>
   );
 }

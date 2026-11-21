@@ -114,12 +114,25 @@
         "settings": "Settings"
       }
     },
-    "shortcuts": { "open": "Keyboard shortcuts" },
+    "shortcuts": {
+      "open": "Keyboard shortcuts"
+    },
     "errors": {
       "genericTitle": "Something went wrong",
       "genericBody": "The application hit an unexpected error. Your work is safe on disk. You can retry or copy diagnostics for support.",
       "retry": "Retry",
       "copyDiagnostics": "Copy diagnostics"
+    },
+    "inspector": {
+      "opacity": "Opacity",
+      "fill": "Fill",
+      "stroke": "Stroke",
+      "strokeWidth": "Stroke width"
+    },
+    "edit": {
+      "group": "Group",
+      "ungroup": "Ungroup",
+      "duplicate": "Duplicate"
     }
   }
 }

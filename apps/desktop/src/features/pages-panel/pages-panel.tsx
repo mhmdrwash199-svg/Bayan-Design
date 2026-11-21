@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { FileStack } from '@bayan/ui-kit';
 import { Panel } from '@bayan/ui-kit';
 import { useUiStore } from '../../stores/ui-store';
-import { EmptyState } from '../layers/layers-panel';
+import { EmptyState } from '../empty-state';
 
 /**
  * Region 7 (design.md §8.2): Pages / Documents drawer inside the left sidebar.

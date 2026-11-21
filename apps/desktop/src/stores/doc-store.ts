@@ -21,6 +21,14 @@ import {
   actionRedo,
 } from './doc-store-actions';
 import type { StoreApi } from './doc-store-actions';
+import {
+  actionUpdateSelectedStyle,
+  actionGroupSelected,
+  actionUngroupSelected,
+  actionDuplicateSelected,
+  actionToggleEntityVisibility,
+  actionToggleEntityLock,
+} from './doc-store-inspector';
 import { idDeps } from './doc-store-actions';
 import { useUiStore } from './ui-store';
 
@@ -51,6 +59,18 @@ export interface DocumentStoreState extends DocState {
   eraseAt: (point: { x: number; y: number }) => void;
   /** Switch the drawing style of the selected entities (ERR-002). */
   setDrawingStyle: (preset: 'architect' | 'artist' | 'cartoonist') => void;
+  /** Update a style patch on the selected entities (Inspector, P3.5). */
+  updateSelectedStyle: (patch: { opacity?: number; fillColor?: string | null; strokeColor?: string; strokeWidth?: number }) => void;
+  /** Toggle one entity's visibility (Layers eye). */
+  toggleEntityVisibility: (id: EntityId) => void;
+  /** Toggle one entity's lock (Layers lock). */
+  toggleEntityLock: (id: EntityId) => void;
+  /** Group the selected entities (Ctrl+G). */
+  groupSelected: () => void;
+  /** Ungroup the selected group(s) (Ctrl+Shift+G). */
+  ungroupSelected: () => void;
+  /** Duplicate the selected entities (Ctrl+D). */
+  duplicateSelected: () => void;
   deleteSelected: () => void;
   /** Move one entity (drag): mergeKey coalesces the whole drag (ERR-011). */
   moveEntity: (id: EntityId, to: { x: number; y: number }, mergeKey?: string) => void;
@@ -88,6 +108,18 @@ export const useDocStore = create<DocumentStoreState>((set, get) => {
     eraseAt: (point) => actionEraseAt(api, engine, point),
 
     setDrawingStyle: (preset) => actionSetDrawingStyle(api, engine, preset),
+
+    toggleEntityVisibility: (id) => actionToggleEntityVisibility(api, engine, id),
+
+    toggleEntityLock: (id) => actionToggleEntityLock(api, engine, id),
+
+    updateSelectedStyle: (patch) => actionUpdateSelectedStyle(api, engine, patch),
+
+    groupSelected: () => actionGroupSelected(api, engine),
+
+    ungroupSelected: () => actionUngroupSelected(api, engine),
+
+    duplicateSelected: () => actionDuplicateSelected(api, engine),
 
     deleteSelected: () => actionDeleteSelected(api, engine),
 
