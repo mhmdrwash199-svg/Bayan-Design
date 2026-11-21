@@ -33,6 +33,21 @@ confidence-threshold = 0.93
 [advisories]
 version = 2
 yanked = "deny"
+ignore = [
+  # All RUSTSEC zip advisories below target ZipArchive::extract() /
+  # ZipStreamReader::extract() (disk extraction, unix permissions, symlinks,
+  # AES auth). We NEVER call extract(): BayanContainer::parse reads entries
+  # into memory only. Re-check if disk extraction is ever added. (P4.1)
+  "RUSTSEC-2026-0367",
+  "RUSTSEC-2026-0368",
+  "RUSTSEC-2026-0369",
+  "RUSTSEC-2026-0429",
+  "RUSTSEC-2026-0441",
+  "RUSTSEC-2026-0442",
+  "RUSTSEC-2026-0443",
+  "RUSTSEC-2026-0545",
+  "RUSTSEC-2026-0548",
+]
 
 [bans]
 multiple-versions = "warn"

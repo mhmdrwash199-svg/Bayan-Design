@@ -91,7 +91,14 @@ impl BayanContainer {
             if entry.is_dir() {
                 continue;
             }
-            let name = entry.name().to_string();
+            let name =
+                entry
+                    .name()
+                    .map(|n| n.to_string())
+                    .map_err(|e| AppError::FileLoadError {
+                        message: format!("entry {i} has invalid name"),
+                        cause: Some(e.to_string()),
+                    })?;
             // path-traversal guard: entries must be plain relative paths
             if name.starts_with('/') || name.contains("..") || name.contains('\\') {
                 return Err(AppError::FileLoadError {
