@@ -302,7 +302,44 @@ flowchart LR
 
 ## 8. Current Project Status & Builder Agent Handoff
 
-- **Current Stage:** **Phase 2 (Core Vector Canvas) — COMPLETE (Milestone 2 verified).** Phase 3 next.
+- **Current Stage:** **Phase 3 (Drawing & Editing Experience) — COMPLETE (Milestone 3 verified).** Phase 4 next.
+
+### Phase 3 Report (Milestone 3)
+
+```
+Milestone: Drawing & Editing Experience   Phase: 3
+Tasks done: P3.1 (done early in P2), P3.3, P3.4, P3.5, P3.2 partial (CommandRegistry
+  already drives toolbar/menus/palette since Phase 1; recent/favorites are SHOULD)
+Verification: pnpm verify = PASS (173 vitest tests, 5/5 Playwright E2E incl. perf,
+  cargo gates green)
+Acceptance criteria:
+  - Moving a shape auto-updates bound connectors -> VERIFIED BY TEST
+    (connector-router.test.ts rerouteBoundConnectors; doc-store composite
+    move-with-reroute command keeps one undo entry)
+  - Architect <-> Artist <-> Cartoonist keeps geometry vector + deterministic
+    -> VERIFIED BY TEST (style-renderer.test.ts determinism via seed; ERR-002
+    non-destructive switch via updateDrawingStyleCommand; Rough OpSets -> SVG
+    path conversion keeps everything vector)
+  - Every editing action supports undo/redo -> VERIFIED (all mutations flow
+    through HistoryEngine commands; E2E undo/redo smoke passes)
+  - All tools in design.md §7.2 functional -> VERIFIED: shape tools create
+    entities (E2E), freehand family draws PathEntities, eraser deletes,
+    connectors route, select/hand pan/select, style switcher works. Command
+    registry integrity test enforces no dead controls.
+Not done / deferred: boolean ops (ADR-007 deferred to Phase 5 with rationale),
+  masks, components/symbols (entity schema planned §10.3), minimap, find/
+  select-similar, custom shape presets, pressure/tilt curves, shape recognition,
+  measurement annotations — C/F priority tiers per §10 scope control.
+Registry updates: none new (E2E-caught toolbar/i18n/shortcut bugs fixed in
+  Phase 2 with regression coverage).
+Decisions needing user input: none.
+Run it: double-click "Launch Bayan Design.bat" (no .exe built).
+```
+
+Known gaps after Phase 3: boolean ops/masks/components (C/F tiers), pressure
+sensitivity, minimap, find/similar, recent-tools tracking. Multi-select exists
+in store but marquee/shift-click selection lands with the Layers drag-reorder in
+Phase 5 polish.
 
 ### Phase 2 Report (Milestone 2)
 
