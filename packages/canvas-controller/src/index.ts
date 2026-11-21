@@ -37,3 +37,14 @@ export {
 export type { SnapGuide, SnapResult } from './snapping';
 export { entityBounds, hitTest, unionBounds } from './hit-test';
 export type { WorldBox } from './hit-test';
+export {
+  connectorBounds,
+  anchorPoint,
+  nearestAnchor,
+  resolveEndpoints,
+  routePoints,
+  elbowPoints,
+  orthogonalPoints,
+  rerouteBoundConnectors,
+} from './connector-router';
+export type { AnchorName, BindingEndpoints } from './connector-router';

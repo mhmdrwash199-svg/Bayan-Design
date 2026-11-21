@@ -73,7 +73,7 @@ export const useDocStore = create<DocumentStoreState>((set, get) => {
 
     deleteSelected: () => actionDeleteSelected(api, engine),
 
-    moveEntity: (id, to, mergeKey) => actionMoveEntity(api, engine, id, to, mergeKey),
+    moveEntity: (id, to, mergeKey) => actionMoveEntity(api, engine, id, to, mergeKey, { now: () => Date.now() }),
 
     undo: () => actionUndo(api, engine),
 
