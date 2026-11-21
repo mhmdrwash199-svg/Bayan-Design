@@ -38,7 +38,7 @@ export function snapToGrid(point: WorldPoint, gridSize: number): SnapResult {
 
 /**
  * Object snap: find the closest guide within threshold on each axis.
- * `thresholdWorld = SNAP_THRESHOLD_PX / zoom` (screen-px constant → world).
+ * `thresholdWorld = SNAP_THRESHOLD_PX / zoom` (screen-px constant -> world).
  */
 export function snapToObject(
   point: WorldPoint,

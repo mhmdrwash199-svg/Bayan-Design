@@ -19,7 +19,7 @@ function commonPaint(entity: AnyCanvasEntity): Record<string, unknown> {
   };
 }
 
-/** Shape entity → Fabric object (class chosen by fabricClassForShape). */
+/** Shape entity -> Fabric object (class chosen by fabricClassForShape). */
 export function buildShape(entity: ShapeEntity): FabricObject {
   const common = commonPaint(entity);
   const paint = paintOptions(entity);
@@ -43,7 +43,7 @@ export function buildShape(entity: ShapeEntity): FabricObject {
   }
 }
 
-/** Text entity → FabricText (BiDi `direction`, ADR-010). */
+/** Text entity -> FabricText (BiDi `direction`, ADR-010). */
 export function buildText(entity: TextEntity): FabricObject {
   const paint = paintOptions(entity);
   const t = textOptions(entity);
@@ -62,7 +62,7 @@ export function buildText(entity: TextEntity): FabricObject {
   });
 }
 
-/** Connector → straight Fabric Line (elbow/orthogonal routing lands in P3.3). */
+/** Connector -> straight Fabric Line (elbow/orthogonal routing lands in P3.3). */
 export function buildConnector(entity: ConnectorEntity): FabricObject {
   const common = commonPaint(entity);
   const s = entity.startPoint;
@@ -74,12 +74,12 @@ export function buildConnector(entity: ConnectorEntity): FabricObject {
   });
 }
 
-/** Frame → dashed Rect container. */
+/** Frame -> dashed Rect container. */
 export function buildFrame(entity: FrameEntity): FabricObject {
   return new Rect({ ...commonPaint(entity), fill: entity.backgroundColor ?? null, strokeDashArray: [4, 4] });
 }
 
-/** Path → first-segment Line placeholder; full Rough integration lands in P3.4. */
+/** Path -> first-segment Line placeholder; full Rough integration lands in P3.4. */
 export function buildPath(entity: PathEntity): FabricObject {
   const common = commonPaint(entity);
   const paint = paintOptions(entity);

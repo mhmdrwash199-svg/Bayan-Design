@@ -35,7 +35,7 @@ export function deepEqual(a: unknown, b: unknown): boolean {
 }
 
 /**
- * Compute ops mapping `before` → `after` entity maps. Stable order: removals,
+ * Compute ops mapping `before` -> `after` entity maps. Stable order: removals,
  * additions, updates (update includes the changed field names).
  */
 export function computeRenderDiff(

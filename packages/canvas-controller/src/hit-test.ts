@@ -19,7 +19,7 @@ function pointInBox(px: number, py: number, box: WorldBox): boolean {
 }
 
 /**
- * Hit-test a world point against entities, painter order (topmost last →
+ * Hit-test a world point against entities, painter order (topmost last ->
  * iterate reversed so the topmost hit wins). Invisible/locked entities are
  * skipped for selection (design.md §12 locked objects show lock on hover only).
  */

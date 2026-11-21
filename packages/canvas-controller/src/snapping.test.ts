@@ -24,7 +24,7 @@ describe('snapToObject (feature #6, threshold = 6 screen px)', () => {
   ];
 
   it('snaps within the world threshold', () => {
-    // zoom 2 → threshold = 3 world units
+    // zoom 2 -> threshold = 3 world units
     const result = snapToObject({ x: 102, y: 198 } as never, guides, 2);
     expect(result.x).toBe(100);
     expect(result.y).toBe(200);

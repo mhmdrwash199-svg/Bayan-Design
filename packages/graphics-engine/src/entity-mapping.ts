@@ -1,5 +1,5 @@
 /**
- * Pure entity → renderer-options mapping (ADR-002): the document-model data
+ * Pure entity -> renderer-options mapping (ADR-002): the document-model data
  * drives every visual property; nothing here imports fabric (only shapes the
  * plain-object options the Fabric adapter consumes). Testable in Node.
  */

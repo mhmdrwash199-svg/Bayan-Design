@@ -1,5 +1,5 @@
 /**
- * Property tests (project.md §11.5, ERR-010): execute→undo restores a
+ * Property tests (project.md §11.5, ERR-010): execute->undo restores a
  * deep-equal document; coalescing collapses a drag into one entry (ERR-011).
  */
 import { describe, expect, it } from 'vitest';
@@ -40,7 +40,7 @@ function must<T>(v: T | undefined | null, what = 'value'): T {
 }
 
 describe('undo restores deep-equal state (ERR-010)', () => {
-  it('add → undo → deep-equal original bundle', () => {
+  it('add -> undo -> deep-equal original bundle', () => {
     const original = createProject(timeDeps);
     const pageId = original.document.pageOrder[0] as EntityId;
     const layerId = must(must(original.pages[pageId], 'page').layerOrder[0], 'layerId');
@@ -53,7 +53,7 @@ describe('undo restores deep-equal state (ERR-010)', () => {
     expect(engine.canUndo()).toBe(false);
   });
 
-  it('add → undo → redo round-trips exactly', () => {
+  it('add -> undo -> redo round-trips exactly', () => {
     const { engine } = engineWithShapes(2);
     const afterExecute = JSON.stringify(engine.document);
     const undone = engine.undo();

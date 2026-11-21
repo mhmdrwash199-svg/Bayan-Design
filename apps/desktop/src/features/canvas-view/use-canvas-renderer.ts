@@ -33,7 +33,7 @@ export function useCanvasRenderer(canvasHostRef: React.RefObject<HTMLDivElement 
     };
   }, [canvasHostRef]);
 
-  // Document changes → push the fresh diff to the renderer.
+  // Document changes -> push the fresh diff to the renderer.
   useEffect(() => {
     const adapter = adapterRef.current;
     if (!adapter) return;
@@ -42,7 +42,7 @@ export function useCanvasRenderer(canvasHostRef: React.RefObject<HTMLDivElement 
     if (diff) adapter.applyDiff(diff);
   }, [revision]);
 
-  // Camera changes → viewport transform only.
+  // Camera changes -> viewport transform only.
   useEffect(() => {
     adapterRef.current?.setCamera(camera);
   }, [camera]);
