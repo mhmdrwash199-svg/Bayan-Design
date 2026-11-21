@@ -34,7 +34,7 @@ describe('command catalogue integrity', () => {
 
   it('only the documented pending set is disabled (no dead controls elsewhere)', () => {
     const disabled = commandRegistry.all().filter((c) => c.disabled).map((c) => c.id);
-    expect(disabled.sort()).toEqual(['document.new', 'document.open', 'document.save', 'document.saveAs', 'edit.redo', 'edit.undo'].sort());
+    expect(disabled.sort()).toEqual(['document.new', 'document.open', 'document.save', 'document.saveAs'].sort());
   });
 
   it('unique shortcuts: no two enabled commands share one (design.md §13)', () => {

@@ -24,6 +24,7 @@ import {
   SaveAll,
 } from '@bayan/ui-kit';
 import { useUiStore } from '../../stores/ui-store';
+import { useDocStore } from '../../stores/doc-store';
 import { TOOL_DEFINITIONS } from '../../features/toolbar/tool-definitions';
 import type { Command } from './command-registry';
 
@@ -81,17 +82,22 @@ export const VIEW_COMMANDS: Command[] = [
 ];
 
 /**
- * Not-yet-implemented engines register `disabled` (history: Phase 3.1; .bayan
- * files: Phase 4) — excluded from shortcuts/palette, rendered disabled. Never
- * silently dead controls (design.md §6, agent.md §7).
+ * Not-yet-implemented engines register `disabled` (.bayan files: Phase 4) —
+ * excluded from shortcuts/palette, rendered disabled. Never silently dead
+ * controls (design.md §6, agent.md §7). Undo/redo are LIVE (history engine
+ * landed with Phase 2 — P3.1 pulled forward).
  */
 export const PENDING_COMMANDS: Command[] = [
-  { id: 'edit.undo', labelKey: 'app.quickActions.undo', icon: Undo2, shortcut: 'Ctrl+Z', group: 'actions', disabled: true, run: () => undefined },
-  { id: 'edit.redo', labelKey: 'app.quickActions.redo', icon: Redo2, shortcut: 'Ctrl+Shift+Z', group: 'actions', disabled: true, run: () => undefined },
   { id: 'document.new', labelKey: 'app.name', icon: FilePlus, shortcut: 'Ctrl+N', group: 'actions', disabled: true, run: () => undefined },
   { id: 'document.open', labelKey: 'app.menu.file', icon: FolderOpen, shortcut: 'Ctrl+O', group: 'actions', disabled: true, run: () => undefined },
   { id: 'document.save', labelKey: 'app.menu.file', icon: Save, shortcut: 'Ctrl+S', group: 'actions', disabled: true, run: () => undefined },
   { id: 'document.saveAs', labelKey: 'app.menu.file', icon: SaveAll, shortcut: 'Ctrl+Shift+S', group: 'actions', disabled: true, run: () => undefined },
+];
+
+/** History commands — live via the document store's HistoryEngine. */
+export const HISTORY_COMMANDS: Command[] = [
+  { id: 'edit.undo', labelKey: 'app.quickActions.undo', icon: Undo2, shortcut: 'Ctrl+Z', group: 'actions', run: () => useDocStore.getState().undo() },
+  { id: 'edit.redo', labelKey: 'app.quickActions.redo', icon: Redo2, shortcut: 'Ctrl+Shift+Z', group: 'actions', run: () => useDocStore.getState().redo() },
 ];
 
 export const APP_COMMANDS: Command[] = [

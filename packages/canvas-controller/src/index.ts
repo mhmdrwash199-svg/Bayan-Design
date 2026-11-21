@@ -35,3 +35,5 @@ export {
   rectSnapGuides,
 } from './snapping';
 export type { SnapGuide, SnapResult } from './snapping';
+export { entityBounds, hitTest, unionBounds } from './hit-test';
+export type { WorldBox } from './hit-test';

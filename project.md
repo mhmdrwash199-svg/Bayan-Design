@@ -302,8 +302,9 @@ flowchart LR
 
 ## 8. Current Project Status & Builder Agent Handoff
 
-- **Current Stage:** **Phase 1 (Foundation & Architecture) — COMPLETE.** Phase 2 (Core Vector Canvas) in progress.
-- **Source Code Status:** Monorepo scaffolded; Tauri 2 shell runs on the desktop (`bayan-desktop.exe` launched via `pnpm dev`, verified by screenshot 2026-11-21); all quality gates green.
+- **Current Stage:** **Phase 2 (Core Vector Canvas) — in progress** (P2.1, P2.2, P2.3 done; P3.1 history-engine pulled forward and done).
+- **Source Code Status:** 15 test files / 100 tests green; typecheck, lint, deps:check, guards, cargo fmt/clippy/test/deny all green. Desktop app verified running (Phase 1).
+- **Resume notes:** Next = P2.4 (wire canvas-view: wheel zoom, drag-create shapes via history commands, selection), then P2.5 (SVG round-trip) and the Phase 2 gate. Engine commands that change undo/redo enablement must re-run `registerAppCommands` metadata or read engine state reactively.
 
 ### Phase 1 Report (Milestone 1)
 

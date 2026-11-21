@@ -1,5 +1,5 @@
 import { commandRegistry } from './command-registry';
-import { APP_COMMANDS, PENDING_COMMANDS, TOOL_COMMANDS, VIEW_COMMANDS } from './command-data';
+import { APP_COMMANDS, HISTORY_COMMANDS, PENDING_COMMANDS, TOOL_COMMANDS, VIEW_COMMANDS } from './command-data';
 
 /**
  * Registers every app command exactly once at bootstrap (ERR-017). Definitions
@@ -10,7 +10,7 @@ let registered = false;
 /** Idempotent bootstrap registration. */
 export function registerAppCommands(): void {
   if (registered) return;
-  commandRegistry.registerAll([...TOOL_COMMANDS, ...VIEW_COMMANDS, ...PENDING_COMMANDS, ...APP_COMMANDS]);
+  commandRegistry.registerAll([...TOOL_COMMANDS, ...VIEW_COMMANDS, ...HISTORY_COMMANDS, ...PENDING_COMMANDS, ...APP_COMMANDS]);
   registered = true;
 }
 
