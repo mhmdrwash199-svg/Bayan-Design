@@ -1,0 +1,166 @@
+/**
+ * Bayan Design theme tokens — SINGLE definition site for all colors (design.md §2).
+ * Components consume via var(--token) / Tailwind theme keys; hardcoded hex
+ * elsewhere fails `pnpm guards` (scripts/check-tokens.mjs, ERR-007).
+ *
+ * Dark is the default theme (design.md §2.5); light is opt-in via [data-theme="light"].
+ */
+
+:root {
+  /* ---- Surfaces & text (Dark theme, design.md §2.2) ---- */
+  --bg-app: #0A0B0D;
+  --bg-surface: #121417;
+  --bg-elevated: #191D21;
+  --bg-secondary: #202429;
+  --border-default: #2A2F34;
+  --text-primary: #F2F2EF;
+  --text-secondary: #A2A6AA;
+  /* Adjusted from design.md's #767D83: failed WCAG AA 4.5:1 on --bg-surface/elevated/secondary
+     (4.42/4.06/3.74). #8A9096 passes >= 4.5:1 on all three. Recorded in project.md §17. */
+  --text-muted: #8A9096;
+  --canvas-grid: #272C31;
+
+  /* ---- Accent (Copper / Burnished Bronze — design.md §2.1) ---- */
+  --accent-primary: #C58A57;
+  --accent-hover: #D59B68;
+  --accent-pressed: #A66A40;
+  --accent-subtle: rgba(197, 138, 87, 0.14);
+
+  /* ---- Semantic status (design.md §2.4) ---- */
+  --status-success: #4E9A6F;
+  --status-warning: #D49A42;
+  --status-danger: #D15B5B;
+  --status-info: #7C92A6;
+
+  /* ---- Typography scale (design.md §3) ---- */
+  --font-ui: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-ui-arabic: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', monospace;
+  --text-xs-size: 11px;
+  --text-xs-line: 16px;
+  --text-sm-size: 12px;
+  --text-sm-line: 16px;
+  --text-base-size: 13px;
+  --text-base-line: 18px;
+  --text-md-size: 14px;
+  --text-md-line: 20px;
+  --text-lg-size: 16px;
+  --text-lg-line: 24px;
+
+  /* ---- Radius hierarchy (design.md §5) ---- */
+  --radius-cta: 12px;
+  --radius-tool: 10px;
+  --radius-round: 9999px;
+  --radius-panel: 12px;
+  --radius-menu: 10px;
+  --radius-input: 8px;
+  --radius-pill: 9999px;
+
+  /* ---- Elevation (design.md §5, dark) ---- */
+  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-flyout: 0 12px 32px rgba(0, 0, 0, 0.36);
+
+  /* ---- Spacing scale (design.md §8.1, 4px base) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* ---- Z-index scale (design.md §16.6) ---- */
+  --z-canvas: 0;
+  --z-canvas-overlays: 10;
+  --z-panels: 20;
+  --z-toolbar: 30;
+  --z-flyouts: 40;
+  --z-dialogs: 50;
+  --z-toasts: 60;
+  --z-tooltips: 70;
+
+  /* ---- Layout dimensions (design.md §8.2) ---- */
+  --panel-inspector-width: 280px;
+  --panel-layers-width: 260px;
+  --statusbar-height: 28px;
+  --toolbutton-size: 36px;
+
+  /* ---- Focus (design.md §5) ---- */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+}
+
+/* ---- Light theme overrides (design.md §2.3) ---- */
+[data-theme='light'] {
+  --bg-app: #F5F4F0;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #EFEEE9;
+  --bg-secondary: #E7E6E0;
+  --border-default: #DEDDD6;
+  --text-primary: #242629;
+  /* Adjusted from design.md's #6E7377: 4.13:1 on --bg-elevated < 4.5. #666C70 = 4.58:1. */
+  --text-secondary: #666C70;
+  /* Adjusted from design.md's #898D90: 3.35:1 on white. #5F666A passes all pairs
+     (white 5.84 / elevated 5.02 / secondary 4.67). Recorded in project.md §17. */
+  --text-muted: #5F666A;
+  --canvas-grid: #E0DFD8;
+
+  --accent-primary: #9B6039;
+  --accent-hover: #85502F;
+  --accent-pressed: #704225;
+  --accent-subtle: rgba(155, 96, 57, 0.12);
+
+  --status-success: #2E7D52;
+  --status-warning: #B07820;
+  --status-danger: #B83B3B;
+  --status-info: #4F687D;
+
+  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-flyout: 0 12px 32px rgba(0, 0, 0, 0.12);
+}
+
+/* ---- Base element defaults (fonts, focus ring, motion) ---- */
+:root {
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: var(--text-base-size);
+  line-height: var(--text-base-line);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* Numeric/coordinate fields always render LTR digits (design.md §14) */
+[dir='ltr'] .num,
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keyboard focus ring — never removed (design.md §15) */
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--accent-primary);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Reduced motion: remove slides/fades (design.md §12 Motion) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

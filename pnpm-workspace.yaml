@@ -1,0 +1,5 @@
+packages:
+  - "apps/*"
+  - "apps/desktop/src-tauri"
+  - "packages/*"
+  - "tests/*"

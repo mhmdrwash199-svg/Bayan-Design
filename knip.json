@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": [
+    "packages/*/src/index.ts",
+    "packages/*/src/**/*.test.ts",
+    "packages/*/src/**/*.test.tsx",
+    "apps/desktop/src/main.tsx",
+    "scripts/*.mjs",
+    "tests/integration/**/*.test.ts"
+  ],
+  "project": ["packages/*/src/**/*.{ts,tsx}", "apps/desktop/src/**/*.{ts,tsx}", "scripts/*.mjs"],
+  "ignore": ["**/*.d.ts"],
+  "ignoreBinaries": ["cargo", "rustc", "clippy-driver", "husky", "pnpm", "tauri", "rustup", "cargo-deny"],
+  "rules": {
+    "unlisted": "error",
+    "files": "warn",
+    "exports": "warn",
+    "types": "warn",
+    "duplicates": "warn",
+    "dependencies": "error",
+    "devDependencies": "error",
+    "optionalPeerDependencies": "off"
+  }
+}

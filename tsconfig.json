@@ -1,0 +1,14 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/shared-types" },
+    { "path": "packages/document-model" },
+    { "path": "packages/history-engine" },
+    { "path": "packages/canvas-controller" },
+    { "path": "packages/graphics-engine" },
+    { "path": "packages/file-engine" },
+    { "path": "packages/vector-exporter" },
+    { "path": "packages/ui-kit" },
+    { "path": "apps/desktop" }
+  ]
+}
