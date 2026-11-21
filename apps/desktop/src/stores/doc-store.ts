@@ -6,7 +6,8 @@
  */
 import { create } from 'zustand';
 import { HistoryEngine } from '@bayan/history-engine';
-import { createProject } from '@bayan/document-model';
+import { createProject, addEntities, newEntityBase, defaultTransform, ShapeEntitySchema } from '@bayan/document-model';
+import type { AnyCanvasEntity } from '@bayan/document-model';
 import type { EntityId, Camera } from '@bayan/shared-types';
 import type { DocState } from './doc-state';
 import {
@@ -17,6 +18,7 @@ import {
   actionRedo,
 } from './doc-store-actions';
 import type { StoreApi } from './doc-store-actions';
+import { idDeps } from './doc-store-actions';
 import { useUiStore } from './ui-store';
 
 let idCounter = 0;
@@ -96,12 +98,35 @@ export function resetDocStoreForTests(): void {
   });
 }
 
-// Developer Mode (feature #26): expose read-only document state for the dev
-// overlay and E2E probes. Dev builds only; stripped in production builds.
+// Developer Mode (feature #26): expose read-only document state + a dev-only
+// bulk-seeder for performance testing. Dev builds only; stripped in production.
+// The seeder bypasses history ON PURPOSE (perf fixture, not a user path).
 if (import.meta.env.DEV) {
   (window as unknown as Record<string, unknown>).__bayanDebug = {
     entityCount: () => Object.keys(useDocStore.getState().bundle.pages[useDocStore.getState().activePageId]?.entities ?? {}).length,
     selectedCount: () => useDocStore.getState().selectedIds.length,
-    activeTool: () => useDocStore.getState().camera,
+    camera: () => useDocStore.getState().camera,
+    bulkCreate: (count: number): number => {
+      const state = useDocStore.getState();
+      const page = state.bundle.pages[state.activePageId];
+      const layerId = page?.layerOrder[0];
+      if (!page || !layerId) return 0;
+      const entities: AnyCanvasEntity[] = [];
+      for (let i = 0; i < count; i++) {
+        const base = newEntityBase(layerId, state.bundle.document.defaultDrawingStyle, i, idDeps);
+        entities.push(
+          ShapeEntitySchema.parse({
+            ...base,
+            name: `perf-${i}`,
+            type: 'shape',
+            shapeKind: 'rect',
+            transform: { ...defaultTransform(), x: (i % 50) * 120, y: Math.floor(i / 50) * 90, width: 80, height: 50 },
+          }),
+        );
+      }
+      const after = addEntities(state.bundle, state.activePageId, entities);
+      useDocStore.setState((s) => ({ bundle: after, revision: s.revision + 1 }));
+      return entities.length;
+    },
   };
 }

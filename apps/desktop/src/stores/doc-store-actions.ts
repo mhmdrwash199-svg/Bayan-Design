@@ -18,7 +18,7 @@ export interface StoreApi {
   set: StoreSet;
 }
 
-const idDeps: IdTimeDeps = {
+export const idDeps: IdTimeDeps = {
   id: () => createId() as EntityId,
   now: () => new Date().toISOString(),
 };
