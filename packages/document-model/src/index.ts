@@ -3,4 +3,9 @@
  * Single source of truth for document state. MUST NOT import rendering libs,
  * React or Tauri (ERR-001).
  */
-export {};
+export * from './value-models';
+export * from './entities';
+export * from './document';
+export * from './validate';
+export * from './factories';
+export * from './type-utils';
