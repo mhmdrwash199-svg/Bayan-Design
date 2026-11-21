@@ -11,11 +11,11 @@ describe('eventToShortcut (design.md §13 notation)', () => {
   });
 
   it('maps Ctrl combinations', () => {
-    expect(eventToShortcut(keyEvt({ key: 'z', ctrlKey: true }))).toBe('Ctrl+z');
+    expect(eventToShortcut(keyEvt({ key: 'z', ctrlKey: true }))).toBe('Ctrl+Z');
   });
 
   it('maps Ctrl+Shift combinations', () => {
-    expect(eventToShortcut(keyEvt({ key: 'Z', ctrlKey: true, shiftKey: true }))).toBe('Ctrl+Shift+z');
+    expect(eventToShortcut(keyEvt({ key: 'Z', ctrlKey: true, shiftKey: true }))).toBe('Ctrl+Shift+Z');
   });
 
   it('returns null for bare modifier keys', () => {

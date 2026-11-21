@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { createFabricRenderer } from '@bayan/graphics-engine';
 import type { IRendererAdapter } from '@bayan/graphics-engine';
 import { useDocStore } from '../../stores/doc-store';
+import { useUiStore } from '../../stores/ui-store';
 
 export function useCanvasRenderer(canvasHostRef: React.RefObject<HTMLDivElement | null>): {
   adapterRef: { current: IRendererAdapter | null };
@@ -46,6 +47,12 @@ export function useCanvasRenderer(canvasHostRef: React.RefObject<HTMLDivElement 
   useEffect(() => {
     adapterRef.current?.setCamera(camera);
   }, [camera]);
+
+  // Selection count feeds the status bar + dev overlay (ui-store mirror).
+  const setSelectionCount = useUiStore((s) => s.setSelectionCount);
+  useEffect(() => {
+    setSelectionCount(useDocStore.getState().selectedIds.length);
+  }, [revision, setSelectionCount]);
 
   return { adapterRef };
 }

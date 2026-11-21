@@ -17,6 +17,7 @@ import {
   actionRedo,
 } from './doc-store-actions';
 import type { StoreApi } from './doc-store-actions';
+import { useUiStore } from './ui-store';
 
 let idCounter = 0;
 function createInitialId(): EntityId {
@@ -58,7 +59,11 @@ export const useDocStore = create<DocumentStoreState>((set, get) => {
     lastDiff: null,
     validationIssues: 0,
 
-    setCamera: (camera) => set({ camera }),
+    setCamera: (camera) => {
+      set({ camera });
+      // mirror the display zoom (status bar + quick actions read ui-store)
+      useUiStore.getState().setZoom(camera.zoom);
+    },
 
     select: (selectedIds) => set({ selectedIds }),
 
@@ -89,4 +94,14 @@ export function resetDocStoreForTests(): void {
     selectedIds: [],
     validationIssues: 0,
   });
+}
+
+// Developer Mode (feature #26): expose read-only document state for the dev
+// overlay and E2E probes. Dev builds only; stripped in production builds.
+if (import.meta.env.DEV) {
+  (window as unknown as Record<string, unknown>).__bayanDebug = {
+    entityCount: () => Object.keys(useDocStore.getState().bundle.pages[useDocStore.getState().activePageId]?.entities ?? {}).length,
+    selectedCount: () => useDocStore.getState().selectedIds.length,
+    activeTool: () => useDocStore.getState().camera,
+  };
 }

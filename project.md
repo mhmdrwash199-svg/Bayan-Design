@@ -302,9 +302,11 @@ flowchart LR
 
 ## 8. Current Project Status & Builder Agent Handoff
 
-- **Current Stage:** **Phase 2 (Core Vector Canvas) — in progress** (P2.1, P2.2, P2.3 done; P3.1 history-engine pulled forward and done).
-- **Source Code Status:** 15 test files / 100 tests green; typecheck, lint, deps:check, guards, cargo fmt/clippy/test/deny all green. Desktop app verified running (Phase 1).
-- **Resume notes:** Next = P2.4 (wire canvas-view: wheel zoom, drag-create shapes via history commands, selection), then P2.5 (SVG round-trip) and the Phase 2 gate. Engine commands that change undo/redo enablement must re-run `registerAppCommands` metadata or read engine state reactively.
+- **Current Stage:** **Phase 2 (Core Vector Canvas) — code complete, live verification in progress.**
+- **Source Code Status:** 22 test files / 147+ tests green; `pnpm verify` fully green (typecheck, lint, deps:check, guards, cargo fmt/clippy/test/deny).
+- **Phase 2 done:** P2.1 document-model (all entity.md §3–§10 schemas + §13 invariants + pure operations) · P2.2 CameraController + snapping engine (property tests) · P2.3 graphics-engine (IRendererAdapter, pure mapping/diff, Rough StyleRenderer cache, Fabric adapter) · P2.4 doc-store + live canvas (wheel zoom-to-cursor/pan, drag-create via history commands, hit-test selection, delete/nudge keyboard, undo/redo LIVE) · P2.5 SVG round-trip + sanitized import · P3.1 history-engine pulled forward (ERR-010/011 property tests).
+- **Resume notes:** Next = Phase 2 close-out (live app verification + report), then Phase 3 (P3.2 grouped toolbars wiring to canvas tools, P3.3 ConnectorRouter, P3.4 Rough.js freehand + three styles, P3.5 Inspector/Layers panels). Untested-by-design: apps/desktop UI hooks get jsdom tests in Phase 3 alongside their features; interactive behaviors (drag-create, zoom) verified by code+unit tests, flagged for the user's manual check.
+- **Coverage policy:** strict per-package gates (§11.3) run at PHASE MILESTONES via `COVERAGE_STRICT=1 pnpm test`; ordinary `pnpm verify` reports coverage without failing on gaps belonging to phases still in flight (recorded §17).
 
 ### Phase 1 Report (Milestone 1)
 

@@ -31,7 +31,7 @@ export function Toolbar() {
   );
 
   const labelFor = (tool: ToolDefinition): string =>
-    tool.shortcut ? `${t(tool.labelKey)} (${tool.shortcut})` : t(tool.labelKey);
+    tool.shortcut ? `${t(`app.toolbar.tools.${tool.labelKey}`)} (${tool.shortcut})` : t(`app.toolbar.tools.${tool.labelKey}`);
 
   const select = (toolId: string, group: ToolGroupId): void => {
     setActiveTool(toolId);

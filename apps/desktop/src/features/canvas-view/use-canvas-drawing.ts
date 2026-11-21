@@ -27,13 +27,17 @@ function isShapeTool(tool: string): boolean {
 export function useCanvasDrawing({ activeTool, getViewport }: DrawOptions) {
   const [dragRect, setDragRect] = useState<DragRect | null>(null);
   const dragStartWorld = useRef<WorldPoint | null>(null);
+  /** Ref mirror of the drag rect: pointerup must read the FINAL position
+   * synchronously (React batches state; a stale closure loses the drag). */
+  const dragRectRef = useRef<DragRect | null>(null);
   const toWorld = usePointerToWorld(getViewport);
 
   const beginShapeDrag = useCallback(
     (world: WorldPoint): boolean => {
       if (!isShapeTool(activeTool)) return false;
       dragStartWorld.current = world;
-      setDragRect({ startX: world.x, startY: world.y, endX: world.x, endY: world.y });
+      dragRectRef.current = { startX: world.x, startY: world.y, endX: world.x, endY: world.y };
+      setDragRect(dragRectRef.current);
       return true;
     },
     [activeTool],
@@ -41,8 +45,9 @@ export function useCanvasDrawing({ activeTool, getViewport }: DrawOptions) {
 
   const updateShapeDrag = useCallback(
     (world: WorldPoint): boolean => {
-      if (!dragStartWorld.current) return false;
-      setDragRect((prev) => (prev ? { ...prev, endX: world.x, endY: world.y } : prev));
+      if (!dragStartWorld.current || !dragRectRef.current) return false;
+      dragRectRef.current = { ...dragRectRef.current, endX: world.x, endY: world.y };
+      setDragRect(dragRectRef.current);
       return true;
     },
     [],
@@ -51,8 +56,9 @@ export function useCanvasDrawing({ activeTool, getViewport }: DrawOptions) {
   /** Commit the shape as a single history command; returns true when consumed. */
   const endShapeDrag = useCallback((): boolean => {
     const start = dragStartWorld.current;
-    const rect = dragRect;
+    const rect = dragRectRef.current;
     dragStartWorld.current = null;
+    dragRectRef.current = null;
     setDragRect(null);
     if (!start || !rect) return false;
     const width = Math.abs(rect.endX - rect.startX);
@@ -65,10 +71,11 @@ export function useCanvasDrawing({ activeTool, getViewport }: DrawOptions) {
       height,
     });
     return true;
-  }, [dragRect]);
+  }, []);
 
   const clearDrag = useCallback((): void => {
     dragStartWorld.current = null;
+    dragRectRef.current = null;
     setDragRect(null);
   }, []);
 

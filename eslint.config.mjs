@@ -187,7 +187,7 @@ export default tseslint.config(
   {
     // Root configs and dev scripts: plain (non-type-checked) linting.
     // This block MUST stay after the global rules block so its `off` overrides win.
-    files: ['*.mjs', '.*.mjs', '*.config.mjs', '*.config.ts', 'apps/desktop/vite.config.ts', 'scripts/*.mjs', 'tests/*.ts'],
+    files: ['*.mjs', '.*.mjs', '*.config.mjs', '*.config.ts', 'apps/desktop/vite.config.ts', 'apps/e2e/**/*.ts', 'scripts/*.mjs', 'tests/*.ts'],
     languageOptions: {
       parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
       globals: { console: 'readonly', process: 'readonly', URL: 'readonly', Buffer: 'readonly', require: 'readonly', module: 'readonly' },

@@ -12,7 +12,12 @@ export function eventToShortcut(e: KeyboardEvent): string | null {
   const ctrl = e.ctrlKey || e.metaKey;
   const shift = e.shiftKey;
   const k = key.length === 1 ? key.toLowerCase() : key;
-  if (ctrl) return shift ? `Ctrl+Shift+${k}` : `Ctrl+${k}`;
+  if (ctrl) {
+    // Letter shortcuts in the registry are uppercase (design.md §13: Ctrl+Z);
+    // match case-insensitively by normalizing letters to uppercase in combos.
+    const comboKey = /^[a-z]$/i.test(k) ? k.toUpperCase() : k;
+    return shift ? `Ctrl+Shift+${comboKey}` : `Ctrl+${comboKey}`;
+  }
   return k;
 }
 
