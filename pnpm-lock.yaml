@@ -205,6 +205,9 @@ importers:
 
   packages/graphics-engine:
     dependencies:
+      '@bayan/canvas-controller':
+        specifier: workspace:*
+        version: link:../canvas-controller
       '@bayan/document-model':
         specifier: workspace:*
         version: link:../document-model
@@ -226,6 +229,10 @@ importers:
       '@bayan/shared-types':
         specifier: workspace:*
         version: link:../shared-types
+    devDependencies:
+      fast-check:
+        specifier: ^4.10.3
+        version: 4.10.3
 
   packages/shared-types: {}
 

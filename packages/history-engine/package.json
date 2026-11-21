@@ -14,5 +14,8 @@
   "dependencies": {
     "@bayan/document-model": "workspace:*",
     "@bayan/shared-types": "workspace:*"
+  },
+  "devDependencies": {
+    "fast-check": "^4.10.3"
   }
 }

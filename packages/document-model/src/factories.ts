@@ -75,13 +75,20 @@ export function createPage(deps: IdTimeDeps = {}, name = 'Page 1'): PageEntity {
   });
 }
 
+export interface PagesBundle {
+  document: DocumentEntity;
+  pages: Record<string, PageEntity>;
+}
+
+/** The full project bundle: manifest + document + pages (single definition, ERR-008). */
 export interface DocumentBundle {
+  project: ProjectEntity;
   document: DocumentEntity;
   pages: Record<string, PageEntity>;
 }
 
 /** Create a DocumentEntity with one page and its normalized pages map. */
-export function createDocument(deps: IdTimeDeps = {}, preset: DrawingStylePreset = 'architect'): DocumentBundle {
+export function createDocument(deps: IdTimeDeps = {}, preset: DrawingStylePreset = 'architect'): PagesBundle {
   const d = { ...defaultDeps, ...deps };
   const page = createPage(deps);
   const document = DocumentEntitySchema.parse({

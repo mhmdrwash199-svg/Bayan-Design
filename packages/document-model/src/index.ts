@@ -8,4 +8,5 @@ export * from './entities';
 export * from './document';
 export * from './validate';
 export * from './factories';
+export * from './operations';
 export * from './type-utils';

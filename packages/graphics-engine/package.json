@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@bayan/canvas-controller": "workspace:*",
     "@bayan/document-model": "workspace:*",
     "@bayan/shared-types": "workspace:*",
     "fabric": "^6.0.0",

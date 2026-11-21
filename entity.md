@@ -68,6 +68,7 @@ erDiagram
 | `name` | `string` | Yes | Page title (default `"Page 1"`) |
 | `canvas` | `CanvasConfig` | Yes | Viewport & grid settings |
 | `layerOrder` | `EntityId[]` | Yes | Bottom-to-top `LayerEntity` IDs |
+| `layers` | `Record<EntityId, LayerEntity>` | Yes | Layer objects referenced by `layerOrder` (normalized for O(1) lookup; ER: Page contains Layers — clarified 2026-11-21 during build) |
 | `entities` | `Record<EntityId, AnyCanvasEntity>` | Yes | Flat normalized entity map for O(1) lookup |
 
 **`CanvasConfig`:**
@@ -143,6 +144,8 @@ Every canvas item extends **`BaseCanvasEntity`**:
 | **`FrameEntity`** (`'frame'`) | `title: string`; `clipContent: boolean`; `childIds: EntityId[]`; `backgroundColor?: string` |
 
 **`AnchorBinding`:** `{ entityId: EntityId; anchor: 'top' | 'right' | 'bottom' | 'left' | 'center' | 'custom'; offset?: { nx: number; ny: number } }` (normalized `0..1` coordinates for custom attachment).
+
+**`ArrowHead`:** `{ kind: 'none' | 'arrow' | 'triangle' | 'dot' | 'bar'; size?: number }` — `ConnectorEntity.startArrow`/`endArrow` payload (field named in §5; shape defined by Builder 2026-11-21, kept minimal pending visual review).
 
 ---
 
