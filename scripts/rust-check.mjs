@@ -13,7 +13,6 @@ import { homedir } from 'node:os';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TAURI_DIR = join(ROOT, 'apps/desktop/src-tauri');
-const CORE_DIR = join(ROOT, 'apps/desktop/src-tauri/crates/bayan-core');
 
 function findCargo() {
   const candidates = [

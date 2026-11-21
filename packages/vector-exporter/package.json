@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@bayan/document-model": "workspace:*",
-    "@bayan/shared-types": "workspace:*"
+    "@bayan/shared-types": "workspace:*",
+    "pdf-lib": "^1.17.1"
   }
 }

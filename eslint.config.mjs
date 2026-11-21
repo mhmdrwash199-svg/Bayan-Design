@@ -28,31 +28,22 @@ export default tseslint.config(
   {
     // Type-checked linting for workspace source (has real tsconfigs)
     files: ['packages/**/*.ts', 'packages/**/*.tsx', 'apps/**/*.ts', 'apps/**/*.tsx'],
+    ignores: ['apps/desktop/vite.config.ts'],
     extends: [...tseslint.configs.strictTypeChecked],
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        projectService: {
+          allowDefaultProject: ['apps/desktop/vite.config.ts'],
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 8,
+        },
         tsconfigRootDir: import.meta.dirname,
       },
     },
   },
   {
-    // Root configs and dev scripts: plain (non-type-checked) linting
-    files: ['*.config.mjs', '*.config.ts', 'scripts/*.mjs'],
-    languageOptions: {
-      parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
-      globals: { console: 'readonly', process: 'readonly', URL: 'readonly' },
-    },
-    rules: {
-      '@typescript-eslint/no-unsafe-*': 'off',
-      '@typescript-eslint/no-unnecessary-*': 'off',
-    },
-  },
-  {
-    languageOptions: {
-      parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
-      globals: { console: 'readonly', process: 'readonly' },
-    },
+    // NOTE: no languageOptions here — a parserOptions here would override the
+    // projectService parserOptions above for every file (flat config replaces
+    // languageOptions wholesale; it does not merge).
     plugins: {
       'jsx-a11y': jsxA11y,
       'react-hooks': reactHooks,
@@ -62,8 +53,20 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
+      // Stylistic: store-setter arrows (`() => store.set(x)`) are idiomatic React;
+      // the rule misfires on intentional void returns. Off project-wide.
+      '@typescript-eslint/no-confusing-void-expression': 'off',
+      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       'no-empty': ['error', { allowEmptyCatch: false }],
-      'no-console': 'error',
+      // console.log/info/debug banned; warn/error allowed only via services/logger.ts
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.object.name='console'][callee.property.name=/^(log|info|debug)$/] ",
+          message: 'Use the logger (services/logger.ts) instead of console.log/info/debug.',
+        },
+      ],
+      'no-console': ['error', { allow: ['warn', 'error'] }],
       'eqeqeq': ['error', 'always'],
       'complexity': ['error', { max: 10 }],
       'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
@@ -162,10 +165,43 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.test.ts', '**/*.test.tsx', '**/*.bench.ts', 'scripts/**/*.mjs'],
+    // Test files: type-checked rules off (vitest/mock types confuse the project
+    // service); behaviour is covered by the tests themselves.
+    files: ['**/*.test.ts', '**/*.test.tsx', '**/*.bench.ts'],
+    extends: [tseslint.configs.recommended],
     rules: {
       'no-console': 'off',
+      'no-restricted-syntax': 'off',
       'max-lines-per-function': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unnecessary-condition': 'off',
+      '@typescript-eslint/unbound-method': 'off',
+      // Type-information rules cannot run without parserServices in tests.
+      '@typescript-eslint/restrict-template-expressions': 'off',
+      '@typescript-eslint/no-floating-promises': 'off',
+      '@typescript-eslint/no-misused-promises': 'off',
+    },
+  },
+  {
+    // Root configs and dev scripts: plain (non-type-checked) linting.
+    // This block MUST stay after the global rules block so its `off` overrides win.
+    files: ['*.mjs', '.*.mjs', '*.config.mjs', '*.config.ts', 'apps/desktop/vite.config.ts', 'scripts/*.mjs', 'tests/*.ts'],
+    languageOptions: {
+      parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+      globals: { console: 'readonly', process: 'readonly', URL: 'readonly', Buffer: 'readonly', require: 'readonly', module: 'readonly' },
+    },
+    rules: {
+      'no-console': 'off',
+      'no-restricted-syntax': 'off',
+      'max-lines-per-function': 'off',
+      '@typescript-eslint/no-unsafe-*': 'off',
+      '@typescript-eslint/no-unnecessary-*': 'off',
+      // Type-information rules cannot run without parserServices here.
+      '@typescript-eslint/restrict-template-expressions': 'off',
+      '@typescript-eslint/no-floating-promises': 'off',
+      '@typescript-eslint/no-misused-promises': 'off',
     },
   },
 );

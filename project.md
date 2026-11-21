@@ -302,9 +302,44 @@ flowchart LR
 
 ## 8. Current Project Status & Builder Agent Handoff
 
-- **Current Stage:** Stage 2 Planning Complete (`design.md`, `agent.md`, `entity.md`, `project.md` authored).
-- **Source Code Status:** Empty workspace (`d:\Bayan Desgin`), ready for Builder Agent to begin **Phase 1**.
-- **Next Action for Builder Agent:** Read all 4 root Markdown files in order (`project.md` -> `entity.md` -> `design.md` -> `agent.md`), then execute **Phase 1** and create the Desktop Launcher without building any `.exe`.
+- **Current Stage:** **Phase 1 (Foundation & Architecture) — COMPLETE.** Phase 2 (Core Vector Canvas) in progress.
+- **Source Code Status:** Monorepo scaffolded; Tauri 2 shell runs on the desktop (`bayan-desktop.exe` launched via `pnpm dev`, verified by screenshot 2026-11-21); all quality gates green.
+
+### Phase 1 Report (Milestone 1)
+
+```
+Milestone: Foundation & App Shell   Phase: 1
+Tasks done: P1.1 (repo+tooling), P1.2 (Tauri+Rust core), P1.3 (design system), P1.4 (shell), P1.5 (launcher+docs), P1.x spikes
+Verification: pnpm verify = PASS (typecheck 0 errors, lint 0 problems, deps:check green,
+  guards green incl. WCAG contrast, 56 tests pass, cargo fmt/clippy -D warnings/test --workspace green)
+Acceptance criteria:
+  - App opens cleanly without building .exe -> VERIFIED: bayan-desktop.exe ran via `pnpm dev`
+    (screenshot 2026-11-21 03:37; window: menu bar, quick actions, grouped toolbar with copper
+    active state, Layers/Pages/Inspector panels, grid canvas, status bar). Launcher created and
+    toolchain checks verified.
+  - Dark Mode default; Light persists -> VERIFIED BY TEST (ui-store + theme engine tests; prefs
+    persisted to SQLite via preferences service; validated on load).
+  - Toolbar docks Top/Bottom cleanly; zero emojis -> VERIFIED BY TEST (dock command+store test;
+    scripts/check-no-emoji green over all UI sources).
+  - pnpm typecheck + cargo check 0 errors -> VERIFIED (strict TS project references; clippy -D warnings).
+Performance calibration (§11.4, this machine):
+  - rbush spatial index: 1,000 viewport queries over 100k boxes = ~0.13 ms/query (19x brute force). ADR-012.
+  - pdf-lib 5,000 vector ops + save = 112 ms. ADR-011.
+  - Vite dev server cold start + tauri dev: first Rust build ~4 min (one-time); subsequent runs incremental.
+  - Real-FPS budgets (pan/zoom) measure in Phase 2 on the live canvas via the Dev overlay.
+Not done / deferred: Storybook (SHOULD, optional), real-FPS canvas budgets (Phase 2),
+  ADR-007 boolean-ops spike (deferred with rationale, Phase 3), Turborepo (not needed).
+Registry updates: none new (ERR-001..022 pre-seeded; ULID reversal bug caught by new tests —
+  documented in ADR-013, guarded by ulid.test.ts round-trip).
+Decisions needing user input: none blocking (see §17: text-muted token adjustment was pre-lock
+  tuning permitted by design.md §2.5).
+Run it: double-click "Launch Bayan Design.bat" on the Desktop (no .exe built).
+```
+
+### Known gaps after Phase 1
+- Undo/Redo and File menu items render **disabled** (history engine = Phase 3.1, `.bayan` files = Phase 4). Honest disabled state, never dead controls.
+- cargo-deny runs when installed; `pnpm rust:check` prints a visible SKIPPED warning if absent.
+- Contextual toolbar (region 8) intentionally absent until selections exist (Phase 3).
 
 
 ---
@@ -531,16 +566,16 @@ Spikes are time-boxed experiments in Phase 1; results go to the Decisions Log wi
 
 | ADR | Question | Candidates | Success criterion | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| ADR-006 | *(Spike for ADR-002)* Renderer: Fabric v6 vs Konva vs custom SVG/Canvas | Fabric.js v6, Konva, hand-rolled Canvas2D + own hit-test | Meets §11.4 budgets; clean adapter; export fidelity. Result is recorded under ADR-002 | Needs Validation |
-| ADR-007 | Boolean path ops library | `paper.js` (path ops), `polybooljs`, `clipper` WASM ports; or Rust crate (`geo`, `i_overlay`) | Correct on curves, license OK, speed | Needs Validation |
-| ADR-008 | E2E driver for Tauri on Windows | Playwright via WebView2 CDP vs tauri-driver (+msedgedriver) | Stable in CI-like local run; can drive canvas | Needs Validation |
-| ADR-009 | Formatter | Prettier vs Biome | One tool, consistent output | Needs Validation |
-| ADR-010 | Text layout / BiDi on canvas | Native canvas text vs DOM overlay editing | Arabic shaping + RTL caret correct | Needs Validation |
-| ADR-011 | PDF export strategy | `pdf-lib` vs Rust PDF crate (e.g. `printpdf`, `lopdf`) vs SVG→PDF | Vector fidelity; licenses; maintenance | Needs Validation |
-| ADR-012 | Spatial index | Own R-tree vs `rbush` (MIT) | Query speed, bulk-load, small API | Needs Validation |
-| ADR-013 | ID generator | ULID vs UUIDv7 | Sortable, tiny dependency | Proposed |
-| ADR-014 | Rust error/IPC contract | `thiserror` + serde-serialized `AppError` enum mirrored in TS | Exhaustive matching both sides | Proposed |
-| ADR-015 | i18n lib | `i18next`/`react-i18next` vs lightweight own | RTL, pluralization (Arabic) | Needs Validation |
+| ADR-006 | *(Spike for ADR-002)* Renderer: Fabric v6 vs Konva vs custom SVG/Canvas | Fabric.js v6, Konva, hand-rolled Canvas2D + own hit-test | Meets §11.4 budgets; clean adapter; export fidelity. Result is recorded under ADR-002 | **Confirmed** (docs/decisions/ADR-006-renderer.md; real-FPS check in Phase 2) |
+| ADR-007 | Boolean path ops library | `paper.js` (path ops), `polybooljs`, `clipper` WASM ports; or Rust crate (`geo`, `i_overlay`) | Correct on curves, license OK, speed | Deferred to Phase 3 with rationale (docs/decisions/ADR-007-boolean-ops.md) |
+| ADR-008 | E2E driver for Tauri on Windows | Playwright via WebView2 CDP vs tauri-driver (+msedgedriver) | Stable in CI-like local run; can drive canvas | **Confirmed** (Playwright CDP; first E2E validates, docs/decisions/ADR-008) |
+| ADR-009 | Formatter | Prettier vs Biome | One tool, consistent output | **Confirmed** (Prettier, docs/decisions/ADR-009) |
+| ADR-010 | Text layout / BiDi on canvas | Native canvas text vs DOM overlay editing | Arabic shaping + RTL caret correct | **Decided**: canvas fillText render + DOM overlay editing (validation fixture in Phase 2, docs/decisions/ADR-010) |
+| ADR-011 | PDF export strategy | `pdf-lib` vs Rust PDF crate (e.g. `printpdf`, `lopdf`) vs SVG→PDF | Vector fidelity; licenses; maintenance | **Confirmed** for vector (5,000 ops = 112 ms; Arabic caveat Phase 4, docs/decisions/ADR-011) |
+| ADR-012 | Spatial index | Own R-tree vs `rbush` (MIT) | Query speed, bulk-load, small API | **Confirmed** (rbush ≈19x brute force @100k, docs/decisions/ADR-012) |
+| ADR-013 | ID generator | ULID vs UUIDv7 | Sortable, tiny dependency | **Confirmed** (own ULID, 0 deps, spec-vector tests, docs/decisions/ADR-013) |
+| ADR-014 | Rust error/IPC contract | `thiserror` + serde-serialized `AppError` enum mirrored in TS | Exhaustive matching both sides | **Confirmed + implemented** (docs/decisions/ADR-014) |
+| ADR-015 | i18n lib | `i18next`/`react-i18next` vs lightweight own | RTL, pluralization (Arabic) | **Confirmed + implemented** (docs/decisions/ADR-015) |
 
 Rust crates proposed (all to pass `cargo deny`): `tauri` 2.x, `serde`, `serde_json`, `thiserror`, `rusqlite` (bundled SQLite), `zip`, `calamine`, `rust_xlsxwriter`, `sha2`, `tracing` + `tracing-subscriber` (structured logs), `tempfile` (atomic writes). Versions: Builder pins from official docs at install time.
 
@@ -579,4 +614,10 @@ Rust crates proposed (all to pass `cargo deny`): `tauri` 2.x, `serde`, `serde_js
 | :--- | :--- | :--- |
 | 2026-11-21 | Revision 2 adds expanded features, QE framework, spikes (ADR-006…015) at user request | User + Planner |
 | 2026-11-21 | `.exe` build deferred; Desktop dev launcher only | User |
+| 2026-11-21 | **Contrast fix (pre-lock, design.md §2.5):** dark `--text-muted` `#767D83`→`#8A9096` (4.42→5.72:1 on surface), light `--text-muted` `#898D90`→`#5F666A` (3.35→5.84:1), light `--text-secondary` `#6E7377`→`#666C70` (4.13→4.58:1 on elevated). Script `scripts/check-contrast.mjs` now gates this. | Builder (autonomy rule §5; design.md permits pre-lock tuning) |
+| 2026-11-21 | **border-default not audited at 3:1** — WCAG 1.4.11 applies to boundaries needed to identify controls; panel dividers are decorative (focus ring + labels carry semantics). Documented in check-contrast.mjs. | Builder |
+| 2026-11-21 | ADR-006/002 renderer = Fabric v6 behind adapter (spike result); ADR-012 = rbush (19x); ADR-011 = pdf-lib for vector PDF (Arabic caveat); ADR-013 = own ULID impl (0 deps); ADR-009 = Prettier; ADR-014 = thiserror+serde contract (implemented); ADR-015 = react-i18next (implemented); ADR-008 = Playwright via WebView2 CDP; ADR-007 boolean ops deferred to Phase 3 with rationale | Builder |
+| 2026-11-21 | MSVC Build Tools + rustup msvc toolchain installed on this machine (Tauri requirement; GNU toolchain alone cannot link WebView2) | Builder |
+| 2026-11-21 | Workspace deps declared ahead of use (Phase 2-4 packages): knip `dependencies` rule = warn until packages consume each other (Phase 2); `unlisted`/`unresolved` stay error | Builder |
+
 

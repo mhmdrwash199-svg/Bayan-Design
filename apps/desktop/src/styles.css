@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+@import '@bayan/ui-kit/styles.css';
+
+/*
+ * Tailwind theme keys mapped 1:1 to design.md §2 tokens (design.md §16.1).
+ * `@theme inline` emits var() references so [data-theme='light'] overrides apply
+ * without regenerating utilities.
+ */
+@theme inline {
+  --color-app: var(--bg-app);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-secondary: var(--bg-secondary);
+  --color-default: var(--border-default);
+  --color-primary: var(--text-primary);
+  --color-tertiary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-pressed: var(--accent-pressed);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-success: var(--status-success);
+  --color-warning: var(--status-warning);
+  --color-danger: var(--status-danger);
+  --color-info: var(--status-info);
+}
+
+/* Canvas grid placeholder (design.md §12 Grid): dots via radial-gradient of
+   --canvas-grid; spacing derived from grid size at current zoom. Replaced by
+   the graphics-engine grid renderer in Phase 2. */
+.canvas-grid-dots {
+  background-image: radial-gradient(var(--canvas-grid) 1px, transparent 1px);
+  background-size: calc(24px * var(--grid-zoom, 1)) calc(24px * var(--grid-zoom, 1));
+  background-position: center center;
+}
+

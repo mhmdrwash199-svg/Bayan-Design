@@ -1,0 +1,125 @@
+{
+  "app": {
+    "name": "بيان ديزاين",
+    "menu": {
+      "file": "ملف",
+      "edit": "تحرير",
+      "view": "عرض",
+      "document": "المستند",
+      "export": "تصدير",
+      "theme": "المظهر",
+      "help": "المساعدة"
+    },
+    "quickActions": {
+      "undo": "تراجع",
+      "redo": "إعادة",
+      "saveStatus": {
+        "saved": "محفوظ",
+        "saving": "جارٍ الحفظ...",
+        "unsaved": "تغييرات غير محفوظة",
+        "recovery": "نسخة استرداد متاحة"
+      }
+    },
+    "toolbar": {
+      "dockTop": "تثبيت الشريط أعلى",
+      "dockBottom": "تثبيت الشريط أسفل",
+      "overflow": "أدوات إضافية",
+      "groups": {
+        "navigation": "التنقل",
+        "shapes": "الأشكال",
+        "connectors": "الأسهم والروابط",
+        "drawing": "الرسم",
+        "text": "النص والتعليقات",
+        "media": "الوسائط والمستندات"
+      },
+      "tools": {
+        "select": "تحديد",
+        "hand": "يد",
+        "rect": "مستطيل",
+        "roundedRect": "مستطيل بحواف دائرية",
+        "square": "مربع",
+        "circle": "دائرة",
+        "ellipse": "قطع ناقص",
+        "triangle": "مثلث",
+        "polygon": "مضلع",
+        "star": "نجمة",
+        "diamond": "معين",
+        "line": "خط",
+        "customShape": "أشكال مخصصة",
+        "arrowStraight": "سهم مستقيم",
+        "arrowCurved": "سهم منحن",
+        "arrowDouble": "سهم مزدوج",
+        "connectorElbow": "رابط بزاوية",
+        "connectorOrthogonal": "رابط متعامد",
+        "connectorFlowchart": "رابط مخطط انسيابي",
+        "connectorRelationship": "رابط علائقي",
+        "pen": "قلم حبر",
+        "pencil": "قلم رصاص",
+        "freehand": "رسم حر",
+        "brush": "فرشاة",
+        "highlighter": "قلم تحديد",
+        "eraser": "ممحاة",
+        "text": "نص",
+        "stickyNote": "ملاحظة لاصقة",
+        "callout": "فقرة توضيحية",
+        "comment": "تعليق",
+        "label": "عنوان",
+        "image": "صورة",
+        "pdfPage": "صفحة PDF",
+        "excel": "بيانات Excel",
+        "table": "جدول",
+        "frame": "إطار"
+      }
+    },
+    "panels": {
+      "layers": "الطبقات",
+      "inspector": "الخصائص",
+      "pages": "الصفحات",
+      "emptyLayers": "لا توجد طبقات بعد. أنشئ أول عنصر على اللوحة.",
+      "emptyInspector": "حدد عنصراً لتحرير خصائصه.",
+      "emptyPages": "يحتوي هذا المشروع على صفحة واحدة."
+    },
+    "statusBar": {
+      "cursor": "المؤشر",
+      "zoom": "التكبير",
+      "snap": "التقاط",
+      "grid": "الشبكة",
+      "selection": "{{count}} محدد",
+      "autosave": "الحفظ التلقائي"
+    },
+    "settings": {
+      "title": "الإعدادات",
+      "appearance": "المظهر",
+      "theme": "النمط",
+      "themeDark": "داكن",
+      "themeLight": "فاتح",
+      "language": "اللغة",
+      "languageEn": "English",
+      "languageAr": "العربية",
+      "close": "إغلاق"
+    },
+    "devTools": {
+      "title": "وضع المطور",
+      "fps": "إطار/ث",
+      "frameMs": "الإطار",
+      "entities": "العناصر",
+      "activeTool": "الأداة"
+    },
+    "palette": {
+      "placeholder": "اكتب أمراً...",
+      "empty": "لا توجد أوامر مطابقة",
+      "groups": {
+        "tools": "الأدوات",
+        "actions": "أوامر",
+        "settings": "الإعدادات"
+      }
+    },
+    "shortcuts": { "open": "اختصارات لوحة المفاتيح" },
+    "errors": {
+      "genericTitle": "حدث خطأ ما",
+      "genericBody": "واجه التطبيق خطأً غير متوقع. عملك محفوظ على القرص. يمكنك المحاولة مجدداً أو نسخ بيانات التشخيص.",
+      "retry": "إعادة المحاولة",
+      "copyDiagnostics": "نسخ التشخيص"
+    }
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "app": {
+    "name": "Bayan Design",
+    "menu": {
+      "file": "File",
+      "edit": "Edit",
+      "view": "View",
+      "document": "Document",
+      "export": "Export",
+      "theme": "Theme",
+      "help": "Help"
+    },
+    "quickActions": {
+      "undo": "Undo",
+      "redo": "Redo",
+      "saveStatus": {
+        "saved": "Saved",
+        "saving": "Saving...",
+        "unsaved": "Unsaved changes",
+        "recovery": "Recovery available"
+      }
+    },
+    "toolbar": {
+      "dockTop": "Dock toolbar top",
+      "dockBottom": "Dock toolbar bottom",
+      "overflow": "More tools",
+      "groups": {
+        "navigation": "Navigation",
+        "shapes": "Shapes",
+        "connectors": "Arrows & Connectors",
+        "drawing": "Drawing",
+        "text": "Text & Annotation",
+        "media": "Media & Documents"
+      },
+      "tools": {
+        "select": "Select",
+        "hand": "Hand",
+        "rect": "Rectangle",
+        "roundedRect": "Rounded Rectangle",
+        "square": "Square",
+        "circle": "Circle",
+        "ellipse": "Ellipse",
+        "triangle": "Triangle",
+        "polygon": "Polygon",
+        "star": "Star",
+        "diamond": "Diamond",
+        "line": "Line",
+        "customShape": "Custom Shapes",
+        "arrowStraight": "Straight Arrow",
+        "arrowCurved": "Curved Arrow",
+        "arrowDouble": "Double Arrow",
+        "connectorElbow": "Elbow Connector",
+        "connectorOrthogonal": "Orthogonal Connector",
+        "connectorFlowchart": "Flowchart Connector",
+        "connectorRelationship": "Relationship Link",
+        "pen": "Pen",
+        "pencil": "Pencil",
+        "freehand": "Freehand",
+        "brush": "Brush",
+        "highlighter": "Highlighter",
+        "eraser": "Eraser",
+        "text": "Text",
+        "stickyNote": "Sticky Note",
+        "callout": "Callout",
+        "comment": "Comment",
+        "label": "Label",
+        "image": "Image",
+        "pdfPage": "PDF Page",
+        "excel": "Excel Data",
+        "table": "Table",
+        "frame": "Frame"
+      }
+    },
+    "panels": {
+      "layers": "Layers",
+      "inspector": "Inspector",
+      "pages": "Pages",
+      "emptyLayers": "No layers yet. Create your first object on the canvas.",
+      "emptyInspector": "Select an object to edit its properties.",
+      "emptyPages": "This project has one page."
+    },
+    "statusBar": {
+      "cursor": "Cursor",
+      "zoom": "Zoom",
+      "snap": "Snap",
+      "grid": "Grid",
+      "selection": "{{count}} selected",
+      "autosave": "Autosave"
+    },
+    "settings": {
+      "title": "Settings",
+      "appearance": "Appearance",
+      "theme": "Theme",
+      "themeDark": "Dark",
+      "themeLight": "Light",
+      "language": "Language",
+      "languageEn": "English",
+      "languageAr": "العربية",
+      "close": "Close"
+    },
+    "devTools": {
+      "title": "Developer Mode",
+      "fps": "FPS",
+      "frameMs": "Frame",
+      "entities": "Entities",
+      "activeTool": "Tool"
+    },
+    "palette": {
+      "placeholder": "Type a command...",
+      "empty": "No matching commands",
+      "groups": {
+        "tools": "Tools",
+        "actions": "Actions",
+        "settings": "Settings"
+      }
+    },
+    "shortcuts": { "open": "Keyboard shortcuts" },
+    "errors": {
+      "genericTitle": "Something went wrong",
+      "genericBody": "The application hit an unexpected error. Your work is safe on disk. You can retry or copy diagnostics for support.",
+      "retry": "Retry",
+      "copyDiagnostics": "Copy diagnostics"
+    }
+  }
+}

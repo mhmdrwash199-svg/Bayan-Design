@@ -20,7 +20,6 @@ function parseTokens(css, scope) {
   const map = {};
   const re = /--([\w-]+)\s*:\s*([^;]+);/g;
   let inScope = scope === ':root';
-  let match;
   const lines = css.split('\n');
   for (const line of lines) {
     const trimmed = line.trim();

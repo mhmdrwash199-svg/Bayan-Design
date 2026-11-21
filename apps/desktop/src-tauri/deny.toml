@@ -1,0 +1,44 @@
+# cargo-deny policy for Bayan Design (project.md §11.3).
+# Allow-list: MIT, Apache-2.0, BSD-2/3, ISC, MPL-2.0 (review), Zlib, Unicode, CC0.
+# GPL/AGPL/unknown fail the gate. Run: cargo deny check (wired into pnpm rust:check).
+
+[graph]
+all-features = true
+
+[licenses]
+version = 2
+# Project allow-list (SPDX expressions, OR-combinations resolved by cargo-deny)
+allow = [
+  "MIT",
+  "MIT-0",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "MPL-2.0",
+  "Zlib",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "CC0-1.0",
+  "0BSD",
+  "Unlicense",
+  "BSL-1.0",
+  "OpenSSL",
+  "CDLA-Permissive-2.0",
+]
+# trust the registry index for license detection confidence
+confidence-threshold = 0.93
+
+[advisories]
+version = 2
+yanked = "deny"
+
+[bans]
+multiple-versions = "warn"
+wildcards = "warn"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

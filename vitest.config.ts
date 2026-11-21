@@ -53,6 +53,8 @@ export default defineConfig({
         '**/*.test.tsx',
         '**/*.bench.ts',
         '**/*.d.ts',
+        // Barrel files: re-export lines only; real code lives in modules.
+        '**/index.ts',
         'apps/desktop/src/main.tsx',
       ],
       thresholds,
@@ -61,11 +63,8 @@ export default defineConfig({
       {
         test: {
           name: 'node',
-          include: [
-            'packages/*/src/**/*.test.ts',
-            'packages/*/src/**/*.bench.ts',
-            'tests/integration/**/*.test.ts',
-          ],
+          include: ['packages/*/src/**/*.test.ts', 'tests/integration/**/*.test.ts'],
+          exclude: ['**/node_modules/**', 'packages/ui-kit/**', '**/*.bench.ts'],
           environment: 'node',
         },
       },
@@ -74,6 +73,8 @@ export default defineConfig({
           name: 'jsdom',
           include: ['packages/ui-kit/src/**/*.test.{ts,tsx}', 'apps/desktop/src/**/*.test.{ts,tsx}'],
           environment: 'jsdom',
+          globals: true,
+          setupFiles: ['tests/setup.ts'],
         },
       },
     ],

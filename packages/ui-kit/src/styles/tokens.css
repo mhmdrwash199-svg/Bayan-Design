@@ -88,6 +88,12 @@
   /* ---- Focus (design.md §5) ---- */
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
+
+  /* ---- Settings theme-preview swatches (design.md §2.5) ---- */
+  --preview-dark-bg: #0A0B0D;
+  --preview-dark-accent: #C58A57;
+  --preview-light-bg: #F5F4F0;
+  --preview-light-accent: #9B6039;
 }
 
 /* ---- Light theme overrides (design.md §2.3) ---- */

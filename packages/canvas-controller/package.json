@@ -13,6 +13,10 @@
   },
   "dependencies": {
     "@bayan/document-model": "workspace:*",
-    "@bayan/shared-types": "workspace:*"
+    "@bayan/shared-types": "workspace:*",
+    "rbush": "^4.0.1"
+  },
+  "devDependencies": {
+    "@types/rbush": "^4.0.0"
   }
 }

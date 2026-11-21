@@ -78,3 +78,6 @@ export function approxEqual(a: number, b: number, epsilon = EPSILON): boolean {
 export function approxPointEqual(a: WorldPoint | ScreenPoint, b: WorldPoint | ScreenPoint, epsilon = EPSILON): boolean {
   return approxEqual(a.x, b.x, epsilon) && approxEqual(a.y, b.y, epsilon);
 }
+
+export { createId, resetUlidState } from './ulid';
+export type { UlidDeps } from './ulid';
