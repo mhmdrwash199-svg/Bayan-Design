@@ -6,3 +6,4 @@ export { exportSvg } from './svg-export';
 export type { SvgExportResult } from './svg-export';
 export { importSvg, sanitizeSvg, SVG_MAX_BYTES } from './svg-import';
 export type { SvgImportResult } from './svg-import';
+export { exportPdf } from './pdf-export';

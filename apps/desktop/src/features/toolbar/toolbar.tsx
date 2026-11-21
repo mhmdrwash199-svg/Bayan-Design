@@ -48,7 +48,7 @@ export function Toolbar() {
       role="toolbar"
       aria-label={t('app.name')}
       data-dock={dock}
-      className="z-[var(--z-toolbar)] flex items-center justify-center gap-2 border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-1.5"
+      className="pointer-events-auto z-[var(--z-toolbar)] flex items-center justify-center gap-1.5 rounded-[var(--radius-panel)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5 shadow-[var(--shadow-panel)]"
     >
       <ToolbarGroups
         activeTool={activeTool}

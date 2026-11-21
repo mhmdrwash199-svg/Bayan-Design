@@ -1,15 +1,15 @@
 /**
- * Inspector + arrangement actions (P3.5): style patches, grouping, duplication.
+ * Inspector + arrangement actions (P3.5): style patches, grouping, duplication, Z-order.
  * Split from doc-store-actions.ts for the file-size rule (project.md §9.4).
  */
 import { createId } from '@bayan/shared-types';
 import type { EntityId } from '@bayan/shared-types';
 import { addEntitiesCommand, updateStyleCommand, groupCommand, ungroupCommand } from '@bayan/history-engine';
 import type { HistoryEngine } from '@bayan/history-engine';
-import type { AnyCanvasEntity } from '@bayan/document-model';
+import { updateEntity } from '@bayan/document-model';
+import type { AnyCanvasEntity, DocumentBundle } from '@bayan/document-model';
 import type { StoreApi } from './doc-store-actions';
 import { commitTransition } from './doc-store-actions';
-import { updateEntity } from '@bayan/document-model';
 
 /** Inspector style patch (P3.5): one command per selection change-batch. */
 export function actionUpdateSelectedStyle(
@@ -30,7 +30,6 @@ export function actionUpdateSelectedStyle(
   commitTransition(api, engine, prev, activePageId);
 }
 
-/** Apply an inspector patch to a StyleModel (pure). */
 function applyStylePatch(
   style: AnyCanvasEntity['style'],
   patch: { opacity?: number; fillColor?: string | null; strokeColor?: string; strokeWidth?: number },
@@ -105,13 +104,12 @@ export function actionToggleEntityVisibility(api: StoreApi, engine: HistoryEngin
   const entity = bundle.pages[activePageId]?.entities[id];
   if (!entity) return;
   const prev = engine.document;
-  const before = entity;
   engine.execute({
     id: `cmd-vis-${Date.now()}` as EntityId,
     label: 'Toggle visibility',
     timestamp: Date.now(),
-    apply: (doc) => updateEntity(doc, activePageId, id, { visible: !before.visible }),
-    revert: (doc) => updateEntity(doc, activePageId, id, { visible: before.visible }),
+    apply: (doc) => updateEntity(doc, activePageId, id, { visible: !entity.visible }),
+    revert: (doc) => updateEntity(doc, activePageId, id, { visible: entity.visible }),
   });
   commitTransition(api, engine, prev, activePageId);
 }
@@ -122,13 +120,67 @@ export function actionToggleEntityLock(api: StoreApi, engine: HistoryEngine, id:
   const entity = bundle.pages[activePageId]?.entities[id];
   if (!entity) return;
   const prev = engine.document;
-  const before = entity;
   engine.execute({
     id: `cmd-lock-${Date.now()}` as EntityId,
     label: 'Toggle lock',
     timestamp: Date.now(),
-    apply: (doc) => updateEntity(doc, activePageId, id, { locked: !before.locked }),
-    revert: (doc) => updateEntity(doc, activePageId, id, { locked: before.locked }),
+    apply: (doc) => updateEntity(doc, activePageId, id, { locked: !entity.locked }),
+    revert: (doc) => updateEntity(doc, activePageId, id, { locked: entity.locked }),
   });
   commitTransition(api, engine, prev, activePageId);
+}
+
+/** Z-order reorder (Excalidraw Layers 4 buttons): back / backward / forward / front. */
+export function actionReorderSelected(
+  api: StoreApi,
+  engine: HistoryEngine,
+  direction: 'back' | 'backward' | 'forward' | 'front',
+): void {
+  const { bundle, activePageId, selectedIds } = api.get();
+  const page = bundle.pages[activePageId];
+  const layerId = page?.layerOrder[0];
+  if (!page || !layerId || selectedIds.length === 0) return;
+  const layer = page.layers[layerId];
+  if (!layer) return;
+  const beforeOrder = [...layer.entityOrder];
+  const afterOrder = computeReordered(beforeOrder, new Set(selectedIds), direction);
+  if (afterOrder.every((id, i) => id === beforeOrder[i])) return;
+  const setOrder = (doc: DocumentBundle, order: EntityId[]): DocumentBundle => {
+    const p = doc.pages[activePageId];
+    const l = p?.layers[layerId];
+    if (!p || !l) return doc;
+    return {
+      ...doc,
+      pages: { ...doc.pages, [activePageId]: { ...p, layers: { ...p.layers, [layerId]: { ...l, entityOrder: order } } } },
+    };
+  };
+  const prev = engine.document;
+  engine.execute({
+    id: `cmd-z-${createId()}` as EntityId,
+    label: `Arrange ${direction}`,
+    timestamp: Date.now(),
+    apply: (doc) => setOrder(doc, afterOrder),
+    revert: (doc) => setOrder(doc, beforeOrder),
+  });
+  commitTransition(api, engine, prev, activePageId);
+}
+
+function computeReordered(order: EntityId[], selected: Set<EntityId>, dir: 'back' | 'backward' | 'forward' | 'front'): EntityId[] {
+  const arr = [...order];
+  if (dir === 'back') return [...arr.filter((id) => selected.has(id)), ...arr.filter((id) => !selected.has(id))];
+  if (dir === 'front') return [...arr.filter((id) => !selected.has(id)), ...arr.filter((id) => selected.has(id))];
+  if (dir === 'backward') {
+    for (let i = 1; i < arr.length; i++) {
+      if (selected.has(arr[i] as EntityId) && !selected.has(arr[i - 1] as EntityId)) {
+        [arr[i - 1], arr[i]] = [arr[i] as EntityId, arr[i - 1] as EntityId];
+      }
+    }
+    return arr;
+  }
+  for (let i = arr.length - 2; i >= 0; i--) {
+    if (selected.has(arr[i] as EntityId) && !selected.has(arr[i + 1] as EntityId)) {
+      [arr[i + 1], arr[i]] = [arr[i] as EntityId, arr[i + 1] as EntityId];
+    }
+  }
+  return arr;
 }

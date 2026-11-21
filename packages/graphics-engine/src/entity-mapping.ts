@@ -131,6 +131,7 @@ export function isDrawableEntity(entity: AnyCanvasEntity): boolean {
     entity.type === 'path' ||
     entity.type === 'text' ||
     entity.type === 'connector' ||
-    entity.type === 'frame'
+    entity.type === 'frame' ||
+    entity.type === 'table'
   );
 }

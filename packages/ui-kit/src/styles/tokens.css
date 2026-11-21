@@ -94,6 +94,20 @@
   --preview-dark-accent: #C58A57;
   --preview-light-bg: #F5F4F0;
   --preview-light-accent: #9B6039;
+
+  /* ---- Excalidraw-style quick stroke & fill swatches (Dark) ---- */
+  --swatch-stroke-1: #F2F2EF;
+  --swatch-stroke-2: #C58A57;
+  --swatch-stroke-3: #E06C75;
+  --swatch-stroke-4: #56B6C2;
+  --swatch-stroke-5: #61AFEF;
+  --swatch-stroke-6: #98C379;
+
+  --swatch-fill-1: #3A2E24;
+  --swatch-fill-2: #3A2528;
+  --swatch-fill-3: #1E3236;
+  --swatch-fill-4: #223326;
+  --swatch-fill-5: #363022;
 }
 
 /* ---- Light theme overrides (design.md §2.3) ---- */
@@ -123,6 +137,20 @@
 
   --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.08);
   --shadow-flyout: 0 12px 32px rgba(0, 0, 0, 0.12);
+
+  /* ---- Excalidraw-style quick stroke & fill swatches (Light) ---- */
+  --swatch-stroke-1: #242629;
+  --swatch-stroke-2: #9B6039;
+  --swatch-stroke-3: #D14343;
+  --swatch-stroke-4: #1F8A70;
+  --swatch-stroke-5: #1D6FA5;
+  --swatch-stroke-6: #D97706;
+
+  --swatch-fill-1: #FCE7C8;
+  --swatch-fill-2: #FAD4D8;
+  --swatch-fill-3: #D0EDF5;
+  --swatch-fill-4: #D4F0DC;
+  --swatch-fill-5: #FEF3C7;
 }
 
 /* ---- Base element defaults (fonts, focus ring, motion) ---- */

@@ -20,8 +20,28 @@ interface DrawOptions {
   getViewport: () => { width: number; height: number };
 }
 
-function isShapeTool(tool: string): boolean {
-  return ['rect', 'square', 'circle', 'ellipse', 'triangle', 'line'].includes(tool);
+function isDragCreateTool(tool: string): boolean {
+  return (
+    [
+      'rect',
+      'roundedRect',
+      'square',
+      'circle',
+      'ellipse',
+      'triangle',
+      'polygon',
+      'star',
+      'diamond',
+      'line',
+      'frame',
+      'text',
+      'stickyNote',
+      'callout',
+      'label',
+    ].includes(tool) ||
+    tool.startsWith('arrow') ||
+    tool.startsWith('connector')
+  );
 }
 
 /** Eraser removes hit entities (design.md §7.2 Drawing Group). */
@@ -52,7 +72,7 @@ export function useCanvasDrawing({ activeTool, getViewport }: DrawOptions) {
         freehandPoints.current = [world];
         return true;
       }
-      if (!isShapeTool(activeTool)) return false;
+      if (!isDragCreateTool(activeTool)) return false;
       dragStartWorld.current = world;
       dragRectRef.current = { startX: world.x, startY: world.y, endX: world.x, endY: world.y };
       setDragRect(dragRectRef.current);
@@ -81,7 +101,7 @@ export function useCanvasDrawing({ activeTool, getViewport }: DrawOptions) {
       useDocStore.getState().createPath(points, toolToPathTool(activeTool));
       return true;
     }
-    return commitRectDrag(dragStartWorld, dragRectRef);
+    return commitRectDrag(dragStartWorld, dragRectRef, activeTool);
   }, [activeTool]);
 
   const clearDrag = useCallback((): void => {
@@ -102,15 +122,20 @@ function updateFreehand(points: WorldPoint[], world: WorldPoint): boolean {
   return true;
 }
 
-function commitDragRect(rect: DragRect): boolean {
+function commitDragRect(rect: DragRect, tool: string): boolean {
   const width = Math.abs(rect.endX - rect.startX);
   const height = Math.abs(rect.endY - rect.startY);
-  if (width < 2 && height < 2) return false; // click without drag
-  useDocStore.getState().createRect({
+  const isTextLike = ['text', 'stickyNote', 'callout', 'label'].includes(tool);
+  if (!isTextLike && width < 2 && height < 2) return false; // click without drag
+  useDocStore.getState().createToolEntity(tool, {
     x: Math.min(rect.startX, rect.endX),
     y: Math.min(rect.startY, rect.endY),
-    width,
-    height,
+    width: Math.max(width, isTextLike ? 140 : width),
+    height: Math.max(height, isTextLike ? 40 : height),
+    startX: rect.startX,
+    startY: rect.startY,
+    endX: rect.endX,
+    endY: rect.endY,
   });
   return true;
 }
@@ -119,11 +144,12 @@ function commitDragRect(rect: DragRect): boolean {
 function commitRectDrag(
   startRef: { current: WorldPoint | null },
   rectRef: { current: DragRect | null },
+  tool: string,
 ): boolean {
   const start = startRef.current;
   const rect = rectRef.current;
   startRef.current = null;
   rectRef.current = null;
   if (!start || !rect) return false;
-  return commitDragRect(rect);
+  return commitDragRect(rect, tool);
 }

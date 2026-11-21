@@ -1,5 +1,8 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
+import { createProject, addEntities, newEntityBase, defaultTransform, ShapeEntitySchema, TextEntitySchema } from '@bayan/document-model';
+import type { EntityId } from '@bayan/shared-types';
+import { exportPdf } from './pdf-export';
 
 /**
  * ADR-011 spike: `pdf-lib` (MIT) vector PDF export. Validates the three
@@ -45,5 +48,41 @@ describe('pdf-lib export spike (ADR-011)', () => {
     // Budget: well under the 3s open-document budget; measured value recorded in ADR-011.
     expect(elapsed).toBeLessThan(5000);
     expect(doc.getPageCount()).toBe(1);
+  });
+
+  it('exportPdf renders a canonical PageEntity with shapes and text into valid PDF bytes', async () => {
+    let n = 0;
+    const deps = { id: () => `01PDF${String(++n).padStart(11, '0')}` as EntityId, now: () => '2026-11-21T00:00:00.000Z' };
+    const bundle = createProject(deps, { name: 'PDF Test' });
+    const pageId = bundle.document.activePageId;
+    const layerId = bundle.pages[pageId]?.layerOrder[0] as EntityId;
+    const rect = ShapeEntitySchema.parse({
+      ...newEntityBase(layerId, 'architect', 1, deps),
+      name: 'Box',
+      type: 'shape',
+      shapeKind: 'rect',
+      transform: { ...defaultTransform(), x: 20, y: 20, width: 120, height: 80 },
+    });
+    const text = TextEntitySchema.parse({
+      ...newEntityBase(layerId, 'architect', 2, deps),
+      name: 'Label',
+      type: 'text',
+      variant: 'text',
+      content: 'Hello Bayan',
+      fontFamily: 'Inter, sans-serif',
+      fontSize: 18,
+      fontWeight: 400,
+      lineHeight: 1.4,
+      textAlign: 'start',
+      direction: 'auto',
+      transform: { ...defaultTransform(), x: 30, y: 40, width: 100, height: 24 },
+    });
+    const updated = addEntities(bundle, pageId, [rect, text]);
+    const page = updated.pages[pageId];
+    expect(page).toBeDefined();
+    if (!page) return;
+    const bytes = await exportPdf(page);
+    expect(String.fromCharCode(...bytes.slice(0, 5))).toBe('%PDF-');
+    expect(bytes.length).toBeGreaterThan(500);
   });
 });

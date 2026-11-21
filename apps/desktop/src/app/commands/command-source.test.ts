@@ -32,9 +32,9 @@ describe('command catalogue integrity', () => {
     }
   });
 
-  it('only the documented pending set is disabled (no dead controls elsewhere)', () => {
+  it('zero disabled commands remain once Phase 4 document commands are live', () => {
     const disabled = commandRegistry.all().filter((c) => c.disabled).map((c) => c.id);
-    expect(disabled.sort()).toEqual(['document.new', 'document.open', 'document.save', 'document.saveAs'].sort());
+    expect(disabled).toEqual([]);
   });
 
   it('unique shortcuts: no two enabled commands share one (design.md §13)', () => {

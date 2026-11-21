@@ -9,42 +9,44 @@ import type { Camera } from '@bayan/shared-types';
 import { worldToScreen } from '@bayan/canvas-controller';
 import type { Viewport } from '@bayan/canvas-controller';
 import type { IRendererAdapter, RenderDiff, RenderOp, RenderTarget } from './types';
-import { toFabricObject } from './fabric-objects';
+import { toFabricObjects } from './fabric-objects';
 import { needsRebuild } from './render-diff';
 
 type Scene = { canvas: FabricCanvas; viewport: Viewport };
 
-function removeById(canvas: FabricCanvas, objects: Map<string, FabricObject>, entityId: string): void {
-  const obj = objects.get(entityId);
-  if (obj) {
-    canvas.remove(obj);
+function removeById(canvas: FabricCanvas, objects: Map<string, FabricObject[]>, entityId: string): void {
+  const existing = objects.get(entityId);
+  if (existing && existing.length > 0) {
+    canvas.remove(...existing);
     objects.delete(entityId);
   }
 }
 
-function rebuild(canvas: FabricCanvas, objects: Map<string, FabricObject>, op: RenderOp): void {
+function rebuild(canvas: FabricCanvas, objects: Map<string, FabricObject[]>, op: RenderOp): void {
   removeById(canvas, objects, op.entityId);
   if (op.kind === 'remove') return;
-  const next = toFabricObject(op.entity);
-  if (next) {
+  const next = toFabricObjects(op.entity);
+  if (next.length > 0) {
     objects.set(op.entityId, next);
-    canvas.add(next);
+    canvas.add(...next);
   }
 }
 
-function applyOp(canvas: FabricCanvas, objects: Map<string, FabricObject>, op: RenderOp): void {
+function applyOp(canvas: FabricCanvas, objects: Map<string, FabricObject[]>, op: RenderOp): void {
   if (op.kind === 'remove' || op.kind === 'add') {
     rebuild(canvas, objects, op);
     return;
   }
   const existing = objects.get(op.entityId);
-  if (!existing || needsRebuild(op.changed)) {
+  if (!existing || existing.length !== 1 || needsRebuild(op.changed)) {
     rebuild(canvas, objects, op);
     return;
   }
+  const single = existing[0];
+  if (!single) return;
   const t = op.entity.transform;
-  existing.set({ left: t.x, top: t.y, angle: t.rotation, visible: op.entity.visible, opacity: op.entity.style.opacity });
-  existing.setCoords();
+  single.set({ left: t.x, top: t.y, angle: t.rotation, visible: op.entity.visible, opacity: op.entity.style.opacity });
+  single.setCoords();
 }
 
 function syncTransform(canvas: FabricCanvas, camera: Camera, viewport: Viewport): void {
@@ -56,7 +58,7 @@ function syncTransform(canvas: FabricCanvas, camera: Camera, viewport: Viewport)
 export function createFabricRenderer(): IRendererAdapter {
   let scene: Scene | null = null;
   let camera: Camera = { x: 0, y: 0, zoom: 1 };
-  const objects = new Map<string, FabricObject>();
+  const objects = new Map<string, FabricObject[]>();
 
   return {
     mount(target: RenderTarget): void {

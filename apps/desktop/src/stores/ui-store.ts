@@ -53,7 +53,7 @@ export const useUiStore = create<UiState>((set) => ({
   theme: 'dark',
   locale: 'en',
   toolbarDock: 'top',
-  layersCollapsed: false,
+  layersCollapsed: true,
   inspectorCollapsed: false,
   pagesCollapsed: true,
   settingsOpen: false,

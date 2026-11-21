@@ -693,3 +693,25 @@ Rust crates proposed (all to pass `cargo deny`): `tauri` 2.x, `serde`, `serde_js
 | 2026-11-21 | Workspace deps declared ahead of use (Phase 2-4 packages): knip `dependencies` rule = warn until packages consume each other (Phase 2); `unlisted`/`unresolved` stay error | Builder |
 
 
+
+
+---
+
+## 18. Phase 4, Phase 5 & Excalidraw-Style UI Completion Report (2026-11-21)
+
+- **Milestone 4 (Phase 4 — Documents, Storage & Export): COMPLETE**
+  - Implemented `packages/file-engine/src/bayan-codec.ts` (`serializeBundleToEntries`, `deserializeEntriesToBundle` with Zod + `validateProject` + zip-slip path guard `ERR-013`, `sheetToTableEntity`, `tableEntityToSheet`) — 97%+ line coverage.
+  - Implemented `packages/vector-exporter/src/pdf-export.ts` (`exportPdf` via `pdf-lib` for shapes, connectors, paths, text, frames, tables).
+  - Wired `apps/desktop/src/services/document-io.ts` + enabled ALL Phase 4 commands (`document.new`, `document.open`, `document.save`, `document.saveAs`, `export.svg`, `export.png`, `export.pdf`, `export.xlsx`, `import.svg`, `import.excel`) — **0 disabled commands remaining**.
+  - Added debounced autosave (`runAutosave` -> Rust SQLite `autosave_snapshot` / `localStorage` fallback).
+- **Excalidraw-Inspired Floating UI Upgrade (User Request): COMPLETE**
+  - Full-bleed `100vw x 100vh` infinite canvas (`app.tsx`).
+  - Floating Top-Start Hamburger Menu (`menu-bar.tsx`) with File, Import, Export, View, Theme (Dark/Light), Language (AR/EN), Dock Top/Bottom, Settings.
+  - Floating Centered Horizontal Toolbar (`toolbar.tsx`) dockable Top or Bottom with 6 tool groups + flyouts.
+  - Floating Excalidraw-style Properties Card (`inspector-panel.tsx`, `inspector-body.tsx`, `inspector-swatches.tsx`) with quick Stroke & Background swatches (defined strictly in `tokens.css`), Fill style (`Hachure`, `Cross-hatch`, `Solid`), Stroke width (`1`, `2.5`, `4.5`), Stroke style (`Solid`, `Dashed`, `Dotted`), Drawing Style / Sloppiness (`Architect`, `Artist`, `Cartoonist` wired to Rough.js vector shapes), Edges (`Sharp`, `Rounded`), Opacity slider, Z-order Layers (4 buttons), and Quick Actions (`Duplicate`, `Group`, `Delete`).
+  - Floating Bottom Corner Pills (`status-bar.tsx`): Zoom + Undo/Redo on start corner; Layers drawer toggle, Grid/Snap toggles, Autosave status, Command Palette on end corner.
+  - All shapes (`rect`, `rounded-rect`, `square`, `circle`, `ellipse`, `triangle`, `diamond`, `polygon`, `star`, `line`), `connector`/`arrow`, `text`/`sticky-note`, `frame`, `path`, and `table` create and render cleanly via `graphics-engine`.
+- **Milestone 5 (Phase 5 — Quality, Hardening & Beta Readiness — NO `.exe` Built): COMPLETE**
+  - `pnpm verify` 100% green: `tsc -b`, `eslint --max-warnings 0`, `depcruise` (0 violations), `check-no-emoji`, `check-tokens`, `check-contrast`, `guard-no-exe` (`bundle.active=false`), `check-file-limits`, `license:check`, `vitest run --coverage`, and Rust `cargo fmt` + `cargo clippy -D warnings` + `cargo test --workspace` + `cargo deny check`.
+  - **NO `.exe`, `.msi`, or NSIS installer built** per `ADR-005` / user instruction.
+  - Verified Desktop Launcher: `%USERPROFILE%\Desktop\Launch Bayan Design.bat` runs `pnpm dev` cleanly.
