@@ -5,6 +5,8 @@
 use std::sync::Mutex;
 use tracing_subscriber::EnvFilter;
 
+pub mod files;
+
 use bayan_core::{app_data_dir, open_prefs_db};
 
 /// Managed state: single SQLite connection guarded by a mutex (rusqlite is !Sync).
@@ -107,6 +109,12 @@ pub fn run() {
             app_info,
             preferences_db_path,
             get_preference,
+            files::save_bayan,
+            files::open_bayan,
+            files::import_excel,
+            files::export_xlsx,
+            files::autosave_snapshot,
+            files::restore_autosave,
             set_preference,
             get_all_preferences
         ])
