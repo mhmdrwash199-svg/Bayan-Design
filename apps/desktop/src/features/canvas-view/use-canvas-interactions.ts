@@ -8,6 +8,7 @@ import { useUiStore } from '../../stores/ui-store';
 import { useCanvasCamera } from './use-canvas-camera';
 import { useCanvasDrawing } from './use-canvas-drawing';
 import { useCanvasSelect } from './use-canvas-select';
+import { useCanvasEraser } from './use-canvas-eraser';
 import { useCanvasKeyboard } from './use-canvas-keyboard';
 
 interface CanvasOptions {
@@ -19,6 +20,7 @@ export function useCanvasInteractions({ getViewport }: CanvasOptions) {
   const cameraCtl = useCanvasCamera({ getViewport });
   const draw = useCanvasDrawing({ activeTool, getViewport });
   const select = useCanvasSelect({ activeTool });
+  const eraser = useCanvasEraser(activeTool);
   useCanvasKeyboard();
 
   const onWheel = useCallback(
@@ -34,9 +36,10 @@ export function useCanvasInteractions({ getViewport }: CanvasOptions) {
         return;
       }
       if (draw.beginShapeDrag(world)) return;
+      if (eraser.eraseAtPoint(world)) return;
       select.handleSelect(world);
     },
-    [activeTool, cameraCtl, draw, select],
+    [activeTool, cameraCtl, draw, select, eraser],
   );
 
   const onPointerMove = useCallback(

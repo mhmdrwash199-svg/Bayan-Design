@@ -4,6 +4,7 @@ import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import { IconButton, Tooltip, TooltipProvider } from '@bayan/ui-kit';
 import { useUiStore } from '../../stores/ui-store';
 import { commandRegistry } from '../../app/commands/command-registry';
+import { useDocStore } from '../../stores/doc-store';
 import type { Command } from '../../app/commands/command-registry';
 
 /**
@@ -72,8 +73,34 @@ function QuickActions() {
         {Math.round(zoom * 100)}%
       </span>
       <SaveStatusBadge />
+      <DrawingStyleSwitcher />
       <IconButton icon={Settings} label={t('app.settings.title')} onClick={() => setSettingsOpen(true)} />
     </div>
+  );
+}
+
+/** Drawing Style quick-pill (design.md §7.2): Architect / Artist / Cartoonist. */
+function DrawingStyleSwitcher() {
+  const preset = useDocStore((s) => s.bundle.document.defaultDrawingStyle);
+  const setDrawingStyle = useDocStore((s) => s.setDrawingStyle);
+  return (
+    <span role="group" aria-label="Drawing style" className="flex items-center gap-0.5 rounded-[var(--radius-pill)] border border-[var(--border-default)] p-0.5">
+      {(['architect', 'artist', 'cartoonist'] as const).map((presetName) => (
+        <button
+          key={presetName}
+          type="button"
+          aria-pressed={preset === presetName}
+          onClick={() => setDrawingStyle(presetName)}
+          className={`rounded-[var(--radius-pill)] px-2 py-0.5 text-xs capitalize transition-colors ${
+            preset === presetName
+              ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]'
+              : 'text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          {presetName}
+        </button>
+      ))}
+    </span>
   );
 }
 

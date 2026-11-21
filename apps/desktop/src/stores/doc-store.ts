@@ -12,6 +12,9 @@ import type { EntityId, Camera } from '@bayan/shared-types';
 import type { DocState } from './doc-state';
 import {
   actionCreateRect,
+  actionCreatePath,
+  actionEraseAt,
+  actionSetDrawingStyle,
   actionDeleteSelected,
   actionMoveEntity,
   actionUndo,
@@ -39,6 +42,15 @@ export interface DocumentStoreState extends DocState {
   select: (ids: EntityId[]) => void;
   /** Create a rect from a tool drag (world coords, positive w/h). */
   createRect: (rect: { x: number; y: number; width: number; height: number }) => EntityId | null;
+  /** Create a freehand/pen path (P3.4). */
+  createPath: (
+    points: Array<{ x: number; y: number }>,
+    tool: 'pen' | 'pencil' | 'freehand' | 'brush' | 'highlighter',
+  ) => EntityId | null;
+  /** Erase the topmost entity under a world point (eraser tool). */
+  eraseAt: (point: { x: number; y: number }) => void;
+  /** Switch the drawing style of the selected entities (ERR-002). */
+  setDrawingStyle: (preset: 'architect' | 'artist' | 'cartoonist') => void;
   deleteSelected: () => void;
   /** Move one entity (drag): mergeKey coalesces the whole drag (ERR-011). */
   moveEntity: (id: EntityId, to: { x: number; y: number }, mergeKey?: string) => void;
@@ -70,6 +82,12 @@ export const useDocStore = create<DocumentStoreState>((set, get) => {
     select: (selectedIds) => set({ selectedIds }),
 
     createRect: (rect) => actionCreateRect(api, engine, rect),
+
+    createPath: (points, tool) => actionCreatePath(api, engine, points, tool),
+
+    eraseAt: (point) => actionEraseAt(api, engine, point),
+
+    setDrawingStyle: (preset) => actionSetDrawingStyle(api, engine, preset),
 
     deleteSelected: () => actionDeleteSelected(api, engine),
 
