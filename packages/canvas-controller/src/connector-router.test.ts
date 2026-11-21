@@ -11,6 +11,7 @@ import {
 } from './connector-router';
 import { createProject, newEntityBase, ShapeEntitySchema } from '@bayan/document-model';
 import type { WorldPoint } from '@bayan/shared-types';
+import type { AnyCanvasEntity } from '@bayan/document-model';
 import { ConnectorEntitySchema } from '@bayan/document-model';
 import type { EntityId } from '@bayan/shared-types';
 
@@ -145,16 +146,18 @@ describe('rerouteBoundConnectors (ERR-005)', () => {
       startBinding: { entityId: a.id, anchor: 'right' },
       endBinding: { entityId: b.id, anchor: 'left' },
     });
-    const entities: Record<string, import('@bayan/document-model').AnyCanvasEntity> = {
+    const entities: Record<string, AnyCanvasEntity> = {
       [a.id]: a,
       [b.id]: b,
       [conn.id]: conn,
     };
-    const movedA = { ...a, transform: { ...a.transform, x: 500, y: 0 } };
+    const movedA = { ...a, transform: { ...a.transform, x: 500, y: 0 } } as AnyCanvasEntity;
     const updated = rerouteBoundConnectors(entities, [a.id], { [a.id]: movedA });
     expect(updated).toHaveLength(1);
-    expect(updated[0]!.startPoint).toEqual({ x: 600, y: 25 }); // follows the move
-    expect(updated[0]!.endPoint).toEqual({ x: 300, y: 225 });
+    const first = updated[0];
+    if (!first) throw new Error('no updated connector');
+    expect(first.startPoint).toEqual({ x: 600, y: 25 }); // follows the move
+    expect(first.endPoint).toEqual({ x: 300, y: 225 });
   });
 
   it('ignores connectors not bound to moved entities', () => {
@@ -164,17 +167,14 @@ describe('rerouteBoundConnectors (ERR-005)', () => {
       startBinding: { entityId: other.id, anchor: 'right' },
       endBinding: { entityId: b.id, anchor: 'left' },
     });
-    const entities: Record<string, typeof a | typeof b | typeof other | typeof conn> = {
+    const entities: Record<string, AnyCanvasEntity> = {
       [a.id]: a,
       [b.id]: b,
       [other.id]: other,
       [conn.id]: conn,
     };
-    const updated = rerouteBoundConnectors(
-      entities as unknown as Record<string, import('@bayan/document-model').AnyCanvasEntity>,
-      [a.id],
-      { [a.id]: a as unknown as import('@bayan/document-model').AnyCanvasEntity },
-    );
+    const movedA = a as AnyCanvasEntity;
+    const updated = rerouteBoundConnectors(entities, [a.id], { [a.id]: movedA });
     expect(updated).toHaveLength(0);
   });
 });

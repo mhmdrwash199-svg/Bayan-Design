@@ -79,7 +79,8 @@ export function resolveEndpoints(
         anchor: nearestAnchor(box, otherEnd),
       };
     }
-    const anchor = (binding.anchor as AnchorName) ?? nearestAnchor(box, otherEnd);
+    // 'custom' without offset still falls back to the nearest facing anchor
+    const anchor: AnchorName = binding.anchor === 'custom' ? nearestAnchor(box, otherEnd) : binding.anchor;
     return { point: anchorPoint(box, anchor), anchor };
   };
   const startResolved = resolve(connector.startBinding, connector.startPoint as WorldPoint, 'center', connector.endPoint as WorldPoint);
