@@ -82,7 +82,13 @@ export class HistoryEngine {
         return after;
       }
     }
-    this.undoStack.push({ command, revert: command.revert, label: command.label, timestamp: command.timestamp });
+    this.undoStack.push({
+      command,
+      // wrap (do not detach) the method so `this` stays bound if the command uses it
+      revert: (doc) => command.revert(doc),
+      label: command.label,
+      timestamp: command.timestamp,
+    });
     if (this.undoStack.length > this.maxEntries) this.undoStack.shift();
     this.redoStack = [];
     return after;

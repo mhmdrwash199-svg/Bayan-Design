@@ -25,21 +25,21 @@ describe('geometry hash (ERR-015 cache key)', () => {
   it('same geometry = same hash regardless of style', () => {
     const architect = shape('architect');
     const artist = { ...shape('artist'), id: architect.id };
-    expect(geometryHash(architect)).toBe(geometryHash(artist as typeof architect));
+    expect(geometryHash(architect)).toBe(geometryHash(artist));
   });
 
   it('geometry changes change the hash; style changes do not', () => {
     const a = shape('architect');
     const moved = { ...a, transform: { ...a.transform, x: a.transform.x + 10 } };
-    expect(geometryHash(moved as typeof a)).not.toBe(geometryHash(a));
+    expect(geometryHash(moved)).not.toBe(geometryHash(a));
     const styled = { ...a, drawingStyle: { ...a.drawingStyle, preset: 'artist' as const, roughness: 1.2 } };
-    expect(geometryHash(styled as typeof a)).toBe(geometryHash(a));
+    expect(geometryHash(styled)).toBe(geometryHash(a));
   });
 
   it('roughCacheKey includes style so style changes invalidate (ERR-015 rule)', () => {
     const a = shape('architect');
     const styled = { ...a, drawingStyle: { ...a.drawingStyle, preset: 'artist' as const } };
-    expect(roughCacheKey(styled as typeof a)).not.toBe(roughCacheKey(a));
+    expect(roughCacheKey(styled)).not.toBe(roughCacheKey(a));
   });
 });
 
@@ -70,7 +70,7 @@ describe('StyleRenderer determinism (ERR-002, ERR-015)', () => {
     const b = { ...shape('artist'), drawingStyle: { ...a.drawingStyle, seed: 987 } };
     const box = { x: 0, y: 0, w: 100, h: 100 };
     const d1 = renderer.drawableFor(a, 'rectangle', box);
-    const d2 = renderer.drawableFor(b as typeof a, 'rectangle', box);
+    const d2 = renderer.drawableFor(b, 'rectangle', box);
     expect(JSON.stringify(d1.sets)).not.toBe(JSON.stringify(d2.sets));
   });
 

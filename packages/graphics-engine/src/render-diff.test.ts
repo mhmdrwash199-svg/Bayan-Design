@@ -82,7 +82,7 @@ describe('deepEqual (JSON-like structural equality)', () => {
 
 describe('painterOrder', () => {
   it('orders entities by layer entityOrder arrays (invariant 5: single source)', () => {
-    const { layer, entities, order } = pageWithShapes(3);
+    const { entities, order } = pageWithShapes(3);
     const pick = (i: number): string => {
       const id = order[i];
       if (id === undefined) throw new Error('missing order entry');

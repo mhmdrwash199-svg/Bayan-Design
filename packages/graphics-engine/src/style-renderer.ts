@@ -4,7 +4,7 @@
  * same seed + geometry = same output across zoom/pan.
  */
 import rough from 'roughjs';
-import { RoughGenerator } from 'roughjs/bin/generator';
+import type { RoughGenerator } from 'roughjs/bin/generator';
 import type { Options, Drawable } from 'roughjs/bin/core';
 import type { AnyCanvasEntity } from '@bayan/document-model';
 import { roughCacheKey } from './geometry-hash';
@@ -16,7 +16,7 @@ export function roughOptions(entity: AnyCanvasEntity): Options {
     seed: style.seed % 2147483647,
     roughness: style.roughness,
     bowing: style.bowing,
-    fillStyle: style.fillStyle === 'solid' ? ('solid' as const) : (style.fillStyle as Options['fillStyle']),
+    fillStyle: style.fillStyle === 'solid' ? 'solid' : style.fillStyle,
     fillWeight: style.strokeJitter > 0 ? style.strokeJitter : undefined,
     hachureGap: style.fillStyle === 'hachure' ? Math.max(4, 12 - style.strokeJitter * 4) : undefined,
     stroke: entity.style.stroke?.color,

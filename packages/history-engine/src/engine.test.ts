@@ -27,15 +27,15 @@ function shape(layerId: EntityId, overrides: Record<string, unknown> = {}) {
 function engineWithShapes(count: number) {
   const bundle = createProject(timeDeps);
   const pageId = bundle.document.pageOrder[0] as EntityId;
-  const layerId = bundle.pages[pageId]!.layerOrder[0] as EntityId;
+  const layerId = must(must(bundle.pages[pageId], 'page').layerOrder[0], 'layerId');
   const entities = Array.from({ length: count }, () => shape(layerId));
   const engine = new HistoryEngine(bundle, deps);
   engine.execute(addEntitiesCommand(entities, pageId, deps));
   return { engine, pageId, layerId, entities };
 }
 
-function must<T>(v: T | undefined | null): T {
-  if (v === undefined || v === null) throw new Error('missing');
+function must<T>(v: T | undefined | null, what = 'value'): T {
+  if (v === undefined || v === null) throw new Error(`expected ${what} to be defined`);
   return v;
 }
 
@@ -43,10 +43,10 @@ describe('undo restores deep-equal state (ERR-010)', () => {
   it('add → undo → deep-equal original bundle', () => {
     const original = createProject(timeDeps);
     const pageId = original.document.pageOrder[0] as EntityId;
-    const layerId = original.pages[pageId]!.layerOrder[0]!;
+    const layerId = must(must(original.pages[pageId], 'page').layerOrder[0], 'layerId');
     const engine = new HistoryEngine(original, deps);
     const after = engine.execute(addEntitiesCommand([shape(layerId), shape(layerId)], pageId, deps));
-    expect(Object.keys(after.pages[pageId]!.entities)).toHaveLength(2);
+    expect(Object.keys(must(after.pages[pageId], 'page').entities)).toHaveLength(2);
     const undone = engine.undo();
     expect(undone).not.toBeNull();
     expect(JSON.stringify(undone)).toBe(JSON.stringify(original));
@@ -66,7 +66,7 @@ describe('undo restores deep-equal state (ERR-010)', () => {
   it('random sequences of add/delete/transform undo back to the initial document', () => {
     const initial = createProject(timeDeps);
     const pageId = initial.document.pageOrder[0] as EntityId;
-    const layerId = initial.pages[pageId]!.layerOrder[0] as EntityId;
+    const layerId = must(must(initial.pages[pageId], 'page').layerOrder[0], 'layerId');
     fc.assert(
       fc.property(
         fc.array(fc.nat(2), { minLength: 1, maxLength: 12 }),
@@ -101,7 +101,7 @@ describe('undo restores deep-equal state (ERR-010)', () => {
 describe('coalescing (ERR-011: one drag = one undo entry)', () => {
   it('consecutive transforms with the same mergeKey collapse to one entry', () => {
     const { engine, pageId, entities } = engineWithShapes(1);
-    const entity = entities[0]!;
+    const entity = must(entities[0], 'entity');
     const before = JSON.parse(JSON.stringify(entity)) as typeof entity;
     let current = entity;
     for (let i = 1; i <= 10; i++) {
@@ -111,27 +111,30 @@ describe('coalescing (ERR-011: one drag = one undo entry)', () => {
     }
     expect(engine.state().entries).toHaveLength(2); // add + ONE coalesced drag entry
     const undone = engine.undo();
-    const pageId2 = must(undone)!.document.pageOrder[0]!;
-    const restored = must(must(undone)!.pages[pageId2]!.entities[entity.id]);
+    const undoneDoc = must(undone, 'undone doc');
+    const pageId2 = must(undoneDoc.document.pageOrder[0], 'pageId');
+    const restored = must(must(must(undone, 'doc').pages[pageId2], 'page').entities[entity.id], 'entity');
     expect(restored.transform.x).toBe(0); // back to the drag START state
   });
 
   it('different mergeKeys do not coalesce', () => {
     const { engine, pageId, entities } = engineWithShapes(2);
     const [a, b] = entities;
-    engine.execute(updateTransformCommand(pageId, a!.id, a!, { ...a!, transform: { ...a!.transform, x: 5 } }, 'transform:a', deps));
-    engine.execute(updateTransformCommand(pageId, b!.id, b!, { ...b!, transform: { ...b!.transform, x: 5 } }, 'transform:b', deps));
+    const aEnt = must(a, 'entity a');
+    engine.execute(updateTransformCommand(pageId, aEnt.id, aEnt, { ...aEnt, transform: { ...aEnt.transform, x: 5 } }, 'transform:a', deps));
+    const bEnt = must(b, 'entity b');
+    engine.execute(updateTransformCommand(pageId, bEnt.id, bEnt, { ...bEnt, transform: { ...bEnt.transform, x: 5 } }, 'transform:b', deps));
     expect(engine.state().entries).toHaveLength(3);
   });
 
   it('delete removes and undo restores exact entities (incl. layer order)', () => {
     const { engine, pageId, entities } = engineWithShapes(2);
     engine.execute(deleteEntitiesCommand(pageId, entities, deps));
-    expect(Object.keys(engine.document.pages[pageId]!.entities)).toHaveLength(0);
+    expect(Object.keys(must(engine.document.pages[pageId], 'page').entities)).toHaveLength(0);
     const undone = engine.undo();
-    const page = must(must(undone)!.pages[pageId]!);
+    const page = must(must(must(undone, 'doc').pages[pageId], 'page'), 'page');
     expect(Object.keys(page.entities)).toHaveLength(2);
-    const layerId = page.layerOrder[0]!;
-    expect(page.layers[layerId]!.entityOrder.length).toBe(2);
+    const layerId = must(page.layerOrder[0], 'layerId');
+    expect(must(page.layers[layerId], 'layer').entityOrder.length).toBe(2);
   });
 });
