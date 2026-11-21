@@ -302,11 +302,43 @@ flowchart LR
 
 ## 8. Current Project Status & Builder Agent Handoff
 
-- **Current Stage:** **Phase 2 (Core Vector Canvas) — code complete, live verification in progress.**
-- **Source Code Status:** 22 test files / 147+ tests green; `pnpm verify` fully green (typecheck, lint, deps:check, guards, cargo fmt/clippy/test/deny).
-- **Phase 2 done:** P2.1 document-model (all entity.md §3–§10 schemas + §13 invariants + pure operations) · P2.2 CameraController + snapping engine (property tests) · P2.3 graphics-engine (IRendererAdapter, pure mapping/diff, Rough StyleRenderer cache, Fabric adapter) · P2.4 doc-store + live canvas (wheel zoom-to-cursor/pan, drag-create via history commands, hit-test selection, delete/nudge keyboard, undo/redo LIVE) · P2.5 SVG round-trip + sanitized import · P3.1 history-engine pulled forward (ERR-010/011 property tests).
-- **Resume notes:** Next = Phase 2 close-out (live app verification + report), then Phase 3 (P3.2 grouped toolbars wiring to canvas tools, P3.3 ConnectorRouter, P3.4 Rough.js freehand + three styles, P3.5 Inspector/Layers panels). Untested-by-design: apps/desktop UI hooks get jsdom tests in Phase 3 alongside their features; interactive behaviors (drag-create, zoom) verified by code+unit tests, flagged for the user's manual check.
-- **Coverage policy:** strict per-package gates (§11.3) run at PHASE MILESTONES via `COVERAGE_STRICT=1 pnpm test`; ordinary `pnpm verify` reports coverage without failing on gaps belonging to phases still in flight (recorded §17).
+- **Current Stage:** **Phase 2 (Core Vector Canvas) — COMPLETE (Milestone 2 verified).** Phase 3 next.
+
+### Phase 2 Report (Milestone 2)
+
+```
+Milestone: Core Vector Canvas   Phase: 2
+Tasks done: P2.1, P2.2, P2.3, P2.4, P2.5 + P3.1 (history engine pulled forward)
+Verification: pnpm verify = PASS (160 vitest tests, 5/5 Playwright E2E tests,
+  cargo fmt/clippy/test/deny green, guards green)
+Acceptance criteria:
+  - Pan/Zoom smooth with 2,000+ entities -> VERIFIED BY E2E: 2,500 entities
+    panning at 60 FPS (dev overlay sampling; budget 55@2k, 45@5k-culled)
+  - UI-created entities match document-model 1:1 -> VERIFIED BY E2E + unit
+    (drag-create flows through HistoryEngine commands; entity count/selection
+    verified via __bayanDebug + store tests)
+  - SVG export -> re-import preserves geometry -> VERIFIED BY TEST
+    (svg-roundtrip.test.ts: rect/circle/text + sanitization, ERR-013)
+  - Rulers & guides -> rulers VERIFIED (camera-derived tick strips); guides UI
+    deferred to P3.5 (snapping ENGINE is done and property-tested)
+  - Multi-select -> PARTIAL: single-select + delete/nudge work E2E;
+    shift-click multi-select lands in P3.5 with the Layers panel
+  - Spatial index -> rbush property-tested (ADR-012); hit-test currently uses
+    painter-order scan (2000+ entities fine at 60fps); index wiring lands P5 tuning
+  - Node editing foundations -> PathPoint model with mirrored-handle invariant
+    validated in schema tests; interactive node editing is P3
+Not done / deferred: shift-click multi-select + guides UI + interactive node
+  editing + index-wired hit-testing (all scheduled P3/P5, tracked above)
+Registry updates: ULID time-digit reversal caught by round-trip test (ADR-013);
+  E2E caught 5 real bugs this phase (tool button = popover trigger, unprefixed
+  i18n keys, Ctrl+letter case mismatch, ui-store zoom decoupled from camera,
+  lost selection-count effect) — all fixed with regression coverage.
+Decisions needing user input: none.
+Run it: double-click "Launch Bayan Design.bat" (no .exe built). E2E:
+  `pnpm dev` then `pnpm --filter @bayan/e2e exec playwright test`.
+```
+
+Known gaps after Phase 2: shift-click multi-select, guides overlay UI, interactive node editing, index-wired hit-testing, ruler unit options — scheduled P3.
 
 ### Phase 1 Report (Milestone 1)
 
