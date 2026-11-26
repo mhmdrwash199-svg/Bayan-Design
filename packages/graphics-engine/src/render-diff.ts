@@ -6,7 +6,23 @@ import type { AnyCanvasEntity } from '@bayan/document-model';
 import type { RenderDiff, RenderOp } from './types';
 
 /** Entity fields that require a full object rebuild (vs simple set). */
-const REBUILD_FIELDS = new Set(['shapeKind', 'type', 'points', 'customPathData', 'childIds', 'connectorKind', 'content']);
+const REBUILD_FIELDS = new Set([
+  'shapeKind',
+  'type',
+  'points',
+  'customPathData',
+  'childIds',
+  'connectorKind',
+  'startArrow',
+  'endArrow',
+  'content',
+  // typography: the Fabric Textbox must be rebuilt to pick up new metrics
+  'fontFamily',
+  'fontSize',
+  'fontWeight',
+  'textAlign',
+  'lineHeight',
+]);
 
 /** Options-style comparison: returns changed top-level field names. */
 export function changedFields(before: AnyCanvasEntity, after: AnyCanvasEntity): string[] {

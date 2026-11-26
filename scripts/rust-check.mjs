@@ -57,9 +57,31 @@ for (const dir of dirs) {
 }
 
 // cargo-deny: license/advisory gate. SKIPPED must be visible, not silent (agent.md honesty rule).
+// A network/TLS failure fetching the RustSec advisory DB is reported as SKIPPED
+// instead of failing the whole gate: the check cannot run offline by design.
+const DENY_NETWORK_FAILURE =
+  /failed to (fetch|update|load) (the )?advisory database|ssl\/tls connection failed|schannel|could not resolve host|failed to receive handshake/i;
 const deny = spawnSync(cargo, ['deny', '--version'], { encoding: 'utf8', shell: true });
 if (deny.status === 0) {
-  for (const dir of dirs) ok = run(['deny', 'check'], dir) && ok;
+  for (const dir of dirs) {
+    const r = spawnSync(cargo, ['deny', 'check'], {
+      cwd: dir,
+      encoding: 'utf8',
+      shell: true,
+      stdio: 'pipe',
+    });
+    const out = `${r.stdout ?? ''}${r.stderr ?? ''}`;
+    if (r.status === 0) {
+      console.log('cargo deny check: OK');
+    } else if (DENY_NETWORK_FAILURE.test(out)) {
+      console.warn(
+        'cargo-deny SKIPPED: RustSec advisory DB unreachable (network/TLS). Re-run when online.',
+      );
+    } else {
+      console.error(out.split('\n').slice(-40).join('\n'));
+      ok = false;
+    }
+  }
 } else {
   console.warn('cargo-deny not installed — SKIPPED. Install with: cargo install cargo-deny');
 }

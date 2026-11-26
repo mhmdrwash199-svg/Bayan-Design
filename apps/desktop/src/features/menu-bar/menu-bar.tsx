@@ -11,6 +11,7 @@ import {
   Grid3X3,
   Magnet,
   Layers,
+  SlidersHorizontal,
   Bug,
 } from '@bayan/ui-kit';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
@@ -48,13 +49,18 @@ function MenuDropdownContent() {
       align="start"
       className="z-[var(--z-flyouts)] max-h-[82vh] w-60 overflow-y-auto rounded-[var(--radius-menu)] border border-[var(--border-default)] bg-[var(--bg-elevated)] p-1.5 shadow-[var(--shadow-flyout)]"
     >
+      <RegistryMenuItem commandId="project.manager" />
+      <Divider />
       <RegistryMenuItem commandId="document.new" />
       <RegistryMenuItem commandId="document.open" />
       <RegistryMenuItem commandId="document.save" />
       <RegistryMenuItem commandId="document.saveAs" />
       <Divider />
-      <RegistryMenuItem commandId="export.svg" />
+      <RegistryMenuItem commandId="export.page" />
       <RegistryMenuItem commandId="export.png" />
+      <RegistryMenuItem commandId="export.jpeg" />
+      <RegistryMenuItem commandId="export.webp" />
+      <RegistryMenuItem commandId="export.svg" />
       <RegistryMenuItem commandId="export.pdf" />
       <RegistryMenuItem commandId="export.xlsx" />
       <Divider />
@@ -62,6 +68,7 @@ function MenuDropdownContent() {
       <RegistryMenuItem commandId="import.excel" />
       <Divider />
       <RegistryMenuItem commandId="view.layers" icon={Layers} />
+      <RegistryMenuItem commandId="view.inspector" icon={SlidersHorizontal} />
       <RegistryMenuItem commandId="view.grid" icon={Grid3X3} />
       <RegistryMenuItem commandId="view.snap" icon={Magnet} />
       <RegistryMenuItem commandId="view.dockTop" icon={ArrowUpToLine} />

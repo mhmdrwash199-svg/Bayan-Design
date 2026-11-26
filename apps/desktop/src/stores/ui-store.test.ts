@@ -56,7 +56,7 @@ describe('ui-store', () => {
   });
 
   it('hydrate applies the validated preference snapshot', () => {
-    useUiStore.getState().hydrate({ theme: 'light', locale: 'ar', toolbarDock: 'bottom' });
+    useUiStore.getState().hydrate({ theme: 'light', locale: 'ar', toolbarDock: 'bottom', uiScale: 'normal' });
     expect(useUiStore.getState().theme).toBe('light');
     expect(useUiStore.getState().locale).toBe('ar');
     expect(useUiStore.getState().toolbarDock).toBe('bottom');

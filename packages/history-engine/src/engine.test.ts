@@ -53,6 +53,20 @@ describe('undo restores deep-equal state (ERR-010)', () => {
     expect(engine.canUndo()).toBe(false);
   });
 
+  it('load() swaps documents and clears history on the same instance (ERR-032)', () => {
+    const { engine } = engineWithShapes(1);
+    expect(engine.canUndo()).toBe(true);
+    const opened = createProject(timeDeps, { name: 'Opened project' });
+    engine.load(opened);
+    expect(engine.document).toBe(opened);
+    expect(engine.canUndo()).toBe(false);
+    expect(engine.canRedo()).toBe(false);
+    const pageId = opened.document.pageOrder[0] as EntityId;
+    const layerId = must(must(opened.pages[pageId], 'page').layerOrder[0], 'layerId');
+    const after = engine.execute(addEntitiesCommand([shape(layerId)], pageId, deps));
+    expect(Object.keys(must(after.pages[pageId], 'page').entities)).toHaveLength(1);
+  });
+
   it('add -> undo -> redo round-trips exactly', () => {
     const { engine } = engineWithShapes(2);
     const afterExecute = JSON.stringify(engine.document);

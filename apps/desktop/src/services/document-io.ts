@@ -1,25 +1,34 @@
 /**
  * High-level document I/O orchestration (P4.1–P4.5):
- * .bayan Save/Open, SQLite/local Autosave & Recovery, SVG/PNG/PDF/XLSX Export,
- * and SVG/Excel Import. Uses @bayan/file-engine + @bayan/vector-exporter + Rust services.
+ * .bayan Save/Open through native dialogs, local autosave/recovery, page export
+ * (PNG/JPG/WebP/SVG/PDF), XLSX export and SVG/Excel import.
  */
+import i18next from 'i18next';
 import {
   serializeBundleToEntries,
   deserializeEntriesToBundle,
   sheetToTableEntity,
-  tableEntityToSheet,
 } from '@bayan/file-engine';
-import { exportSvg, importSvg, exportPdf } from '@bayan/vector-exporter';
-import type { AnyCanvasEntity, DocumentBundle, TableEntity } from '@bayan/document-model';
+import { importSvg } from '@bayan/vector-exporter';
+import type { DocumentBundle } from '@bayan/document-model';
+import type { EntityId } from '@bayan/shared-types';
 import { useDocStore } from '../stores/doc-store';
 import { useUiStore } from '../stores/ui-store';
 import { idDeps } from '../stores/doc-store-actions';
-import { saveBayan, openBayan, importExcel, exportXlsx, autosaveSnapshot, restoreAutosave } from './files';
+import { saveBayan, openBayan, importExcel, autosaveSnapshot, restoreAutosave } from './files';
 import { isTauriAvailable } from './preferences';
+import { ensureExtension, pickOpenPath, pickSavePath, safeFileName } from './native-dialogs';
+import { readFileBase64 } from './files';
+import { base64ToBytes } from './base64';
+import { exportActivePage, exportSelectedTable } from './export-service';
+import type { ExportOutcome } from './export-service';
+import { hasProjectContent, saveProjectSnapshot } from './projects';
 import { logger } from './logger';
 
 const RECOVERY_STORAGE_KEY = 'bayan:autosave:latest';
 let currentFilePath: string | null = null;
+
+export type FileOutcome = 'saved' | 'cancelled' | 'failed';
 
 function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -42,144 +51,242 @@ function pickLocalFile(accept: string): Promise<File | null> {
   });
 }
 
-/** Save current project as `.bayan` (Tauri ZIP or JSON fallback download). */
-export async function saveCurrentProject(forcePrompt = false): Promise<void> {
-  const { bundle } = useDocStore.getState();
-  const entries = serializeBundleToEntries(bundle);
-  useUiStore.getState().setSaveStatus('saving');
-  if (isTauriAvailable()) {
-    const target = !forcePrompt && currentFilePath ? currentFilePath : `${bundle.project.name.replace(/[^\w-]/g, '_')}.bayan`;
-    const res = await saveBayan(target, entries);
-    if (res.ok) {
-      currentFilePath = target;
-      useUiStore.getState().setSaveStatus('saved');
-      return;
-    }
-    logger.warn(`Tauri save_bayan fallback: ${res.error.message}`);
-  }
-  const jsonPayload = JSON.stringify({ format: 'bayan-entries-v1', entries });
-  downloadBlob(new Blob([jsonPayload], { type: 'application/json' }), `${bundle.project.name || 'project'}.bayan`);
-  useUiStore.getState().setSaveStatus('saved');
+function toast(kind: 'info' | 'success' | 'warning' | 'error', message: string): void {
+  useUiStore.getState().pushToast({ kind, message });
 }
 
-/** Open a `.bayan` file (entries JSON or Tauri ZIP path). */
-export async function openProjectFile(): Promise<void> {
+function reportExport(outcome: ExportOutcome): void {
+  if (outcome.status === 'saved') toast('success', i18next.t('app.export.savedToast'));
+  else if (outcome.status === 'failed') toast('error', outcome.message ?? i18next.t('app.export.failedToast'));
+}
+
+/** Path currently backing Ctrl+S (null until Save As / Open). */
+export function getCurrentFilePath(): string | null {
+  return currentFilePath;
+}
+
+/** Adopt an opened project bundle and register it in the local registry. */
+export function adoptBundle(bundle: DocumentBundle, path: string | null = null): void {
+  const store = useDocStore.getState();
+  if (hasProjectContent(store.bundle)) saveProjectSnapshot(store.bundle);
+  currentFilePath = path;
+  store.loadBundle(bundle);
+  saveProjectSnapshot(useDocStore.getState().bundle);
+  useUiStore.getState().setStartScreenOpen(false);
+}
+
+function entriesFromBundle(bundle: DocumentBundle): Array<{ name: string; data: number[] }> {
+  return serializeBundleToEntries(bundle);
+}
+
+async function saveToPath(path: string): Promise<FileOutcome> {
+  const { bundle } = useDocStore.getState();
+  const res = await saveBayan(path, entriesFromBundle(bundle));
+  if (!res.ok) {
+    logger.error(`save_bayan failed for ${path}: ${res.error.message}`, res.error);
+    toast('error', i18next.t('app.file.saveFailed', { message: res.error.message }));
+    return 'failed';
+  }
+  currentFilePath = path;
+  useUiStore.getState().setSaveStatus('saved');
+  saveProjectSnapshot(bundle);
+  toast('success', i18next.t('app.file.savedToast', { name: bundle.project.name }));
+  return 'saved';
+}
+
+/** Save the current project as a `.bayan` container (native dialog in Tauri). */
+export async function saveCurrentProject(forcePrompt = false): Promise<FileOutcome> {
+  const { bundle } = useDocStore.getState();
+  if (!isTauriAvailable()) {
+    const jsonPayload = JSON.stringify({ format: 'bayan-entries-v1', entries: entriesFromBundle(bundle) });
+    downloadBlob(new Blob([jsonPayload], { type: 'application/json' }), `${bundle.project.name || 'project'}.bayan`);
+    useUiStore.getState().setSaveStatus('saved');
+    toast('success', i18next.t('app.file.savedToast', { name: bundle.project.name }));
+    return 'saved';
+  }
+  const previousStatus = useUiStore.getState().saveStatus;
+  useUiStore.getState().setSaveStatus('saving');
+  let target = currentFilePath;
+  if (forcePrompt || !target) {
+    const picked = await pickSavePath({
+      title: i18next.t('app.file.save'),
+      filters: [{ name: 'Bayan Design project', extensions: ['bayan'] }],
+      defaultPath: `${safeFileName(bundle.project.name, 'project')}.bayan`,
+    });
+    if (!picked) {
+      useUiStore.getState().setSaveStatus(previousStatus);
+      return 'cancelled';
+    }
+    target = ensureExtension(picked, '.bayan');
+  }
+  const outcome = await saveToPath(target);
+  if (outcome !== 'saved') useUiStore.getState().setSaveStatus('unsaved');
+  return outcome;
+}
+
+/** Open a known `.bayan` path (file association / recent list). */
+export async function openProjectPath(path: string): Promise<boolean> {
+  const res = await openBayan(path);
+  if (!res.ok) {
+    toast('error', i18next.t('app.file.openFailed', { message: res.error.message }));
+    return false;
+  }
+  const loaded = deserializeEntriesToBundle(res.value);
+  if (!loaded.ok) {
+    toast('error', i18next.t('app.file.openFailed', { message: loaded.error.message }));
+    return false;
+  }
+  adoptBundle(loaded.value, path);
+  return true;
+}
+
+/** Open a `.bayan` file using the OS dialog (Tauri) or a browser file picker. */
+export async function openProjectFile(): Promise<boolean> {
+  if (isTauriAvailable()) {
+    const path = await pickOpenPath({
+      title: i18next.t('app.file.open'),
+      filters: [{ name: 'Bayan Design project', extensions: ['bayan'] }],
+    });
+    if (!path) return false;
+    return openProjectPath(path);
+  }
   const file = await pickLocalFile('.bayan,.json');
-  if (!file) return;
+  if (!file) return false;
   try {
     const text = await file.text();
     const parsed = JSON.parse(text) as { entries?: Array<{ name: string; data: number[] }> };
-    if (Array.isArray(parsed.entries)) {
-      const loaded = deserializeEntriesToBundle(parsed.entries);
-      if (loaded.ok) {
-        useDocStore.getState().loadBundle(loaded.value);
-        return;
-      }
-      logger.error(`Invalid .bayan bundle: ${loaded.error.message}`);
-    }
-  } catch {
-    if (isTauriAvailable()) {
-      const res = await openBayan(file.name);
-      if (res.ok) {
-        const loaded = deserializeEntriesToBundle(res.value);
-        if (loaded.ok) useDocStore.getState().loadBundle(loaded.value);
-      }
-    }
+    if (!Array.isArray(parsed.entries)) throw new Error('missing entries');
+    const loaded = deserializeEntriesToBundle(parsed.entries);
+    if (!loaded.ok) throw new Error(loaded.error.message);
+    adoptBundle(loaded.value, null);
+    return true;
+  } catch (error: unknown) {
+    logger.error('browser open failed', error);
+    toast('error', i18next.t('app.file.openFailed', { message: error instanceof Error ? error.message : String(error) }));
+    return false;
   }
 }
 
-/** Export active page as clean SVG (P4.5). */
+/** Start a fresh project, snapshotting the current one first. */
+export function newProject(name: string): void {
+  const store = useDocStore.getState();
+  if (hasProjectContent(store.bundle)) saveProjectSnapshot(store.bundle);
+  currentFilePath = null;
+  store.newProject(name);
+  saveProjectSnapshot(useDocStore.getState().bundle);
+  useUiStore.getState().setStartScreenOpen(false);
+}
+
+/** Export the active page through the dialog defaults (used by menu shortcuts). */
 export function exportCurrentSvg(): void {
-  const { bundle, activePageId } = useDocStore.getState();
-  const page = bundle.pages[activePageId];
-  if (!page) return;
-  const order = page.layerOrder.flatMap((l) => page.layers[l]?.entityOrder ?? []);
-  const entities = order.map((id) => page.entities[id]).filter((e): e is AnyCanvasEntity => e !== undefined);
-  const result = exportSvg(entities);
-  downloadBlob(new Blob([result.svg], { type: 'image/svg+xml;charset=utf-8' }), `${bundle.project.name || 'bayan'}.svg`);
+  void exportActivePage({ format: 'svg', scale: 1, background: 'transparent' }).then(reportExport);
 }
 
-/** Export active page as high-DPI PNG (P4.5). */
 export function exportCurrentPng(): void {
-  const canvasEl = document.querySelector<HTMLCanvasElement>('[data-testid="bayan-canvas"] canvas');
-  if (!canvasEl) return;
-  canvasEl.toBlob((blob) => {
-    if (!blob) return;
-    const { bundle } = useDocStore.getState();
-    downloadBlob(blob, `${bundle.project.name || 'bayan'}.png`);
-  }, 'image/png');
+  void exportActivePage({ format: 'png', scale: 2, background: 'transparent' }).then(reportExport);
 }
 
-/** Export active page as vector PDF via pdf-lib (P4.5, ADR-011). */
-export async function exportCurrentPdf(): Promise<void> {
-  const { bundle, activePageId } = useDocStore.getState();
-  const page = bundle.pages[activePageId];
-  if (!page) return;
-  const bytes = await exportPdf(page);
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  downloadBlob(new Blob([copy], { type: 'application/pdf' }), `${bundle.project.name || 'bayan'}.pdf`);
+export function exportCurrentPdf(): void {
+  void exportActivePage({ format: 'pdf', scale: 2, background: 'white' }).then(reportExport);
 }
 
 /** Export first selected TableEntity to `.xlsx` via Rust `rust_xlsxwriter` (P4.4). */
 export async function exportSelectedTableXlsx(): Promise<void> {
-  const { bundle, activePageId, selectedIds } = useDocStore.getState();
-  const page = bundle.pages[activePageId];
-  if (!page) return;
-  const table = selectedIds
-    .map((id) => page.entities[id])
-    .find((e): e is TableEntity => e !== undefined && e.type === 'table');
-  if (!table) return;
-  const { headers, rows } = tableEntityToSheet(table);
-  if (isTauriAvailable()) {
-    await exportXlsx(`${table.name || 'table'}.xlsx`, headers, rows);
-    return;
-  }
-  const csv = [headers, ...rows].map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n');
-  downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${table.name || 'table'}.csv`);
+  reportExport(await exportSelectedTable());
 }
 
 /** Import sanitized SVG file into the active page (ERR-013). */
 export async function importSvgFile(): Promise<void> {
-  const file = await pickLocalFile('.svg');
-  if (!file) return;
-  const text = await file.text();
-  const { bundle, activePageId } = useDocStore.getState();
-  const page = bundle.pages[activePageId];
-  const layerId = page?.layerOrder[0];
-  if (!page || !layerId) return;
-  const res = importSvg(text);
-  if (res.entities.length > 0) {
-    const bound = res.entities.map((e) => ({ ...e, layerId }));
-    useDocStore.getState().addBatchEntities(bound);
+  try {
+    const text = isTauriAvailable()
+      ? await readSvgViaNativeDialog()
+      : await pickLocalFile('.svg').then((file) => file?.text() ?? null);
+    if (!text) return;
+    const { bundle, activePageId } = useDocStore.getState();
+    const page = bundle.pages[activePageId];
+    const layerId = page?.layerOrder[0];
+    if (!page || !layerId) return;
+    const res = importSvg(text);
+    if (res.entities.length > 0) {
+      const bound = res.entities.map((entity) => ({ ...entity, layerId }));
+      useDocStore.getState().addBatchEntities(bound);
+      toast('success', i18next.t('app.file.importedSvg', { count: res.entities.length }));
+    } else {
+      toast('warning', i18next.t('app.file.importEmpty'));
+    }
+  } catch (error: unknown) {
+    logger.error('SVG import failed', error);
+    toast('error', i18next.t('app.file.importFailed', { message: error instanceof Error ? error.message : String(error) }));
   }
+}
+
+async function readSvgViaNativeDialog(): Promise<string | null> {
+  const path = await pickOpenPath({
+    title: i18next.t('app.file.importSvg'),
+    filters: [{ name: 'SVG image', extensions: ['svg'] }],
+  });
+  if (!path) return null;
+  const result = await readFileBase64(path);
+  if (!result.ok) throw new Error(result.error.message);
+  return new TextDecoder().decode(base64ToBytes(result.value));
 }
 
 /** Import Excel `.xlsx` (via Rust `calamine`) or `.csv` into a TableEntity (P4.4). */
 export async function importExcelFile(): Promise<void> {
-  const file = await pickLocalFile('.xlsx,.csv');
-  if (!file) return;
-  const { bundle, activePageId } = useDocStore.getState();
-  const page = bundle.pages[activePageId];
-  const layerId = page?.layerOrder[0];
-  if (!page || !layerId) return;
-
-  if (file.name.endsWith('.csv')) {
-    const text = await file.text();
-    const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
-    const parsed = lines.map((line) => line.split(',').map((c) => c.trim().replace(/^"|"$/g, '')));
-    const [headers = [], ...rows] = parsed;
-    const table = sheetToTableEntity({ sheet_name: file.name, headers, rows }, layerId, bundle.document.defaultDrawingStyle, idDeps);
-    useDocStore.getState().addBatchEntities([table]);
-    return;
-  }
-  if (isTauriAvailable()) {
-    const res = await importExcel(file.name);
-    if (res.ok) {
-      const table = sheetToTableEntity(res.value, layerId, bundle.document.defaultDrawingStyle, idDeps);
-      useDocStore.getState().addBatchEntities([table]);
+  try {
+    if (isTauriAvailable()) {
+      const path = await pickOpenPath({
+        title: i18next.t('app.file.importExcel'),
+        filters: [{ name: 'Spreadsheet', extensions: ['xlsx', 'csv'] }],
+      });
+      if (!path) return;
+      if (path.toLowerCase().endsWith('.csv')) {
+        const bytes = await readFileBase64(path);
+        if (!bytes.ok) throw new Error(bytes.error.message);
+        addTableFromCsv(new TextDecoder().decode(base64ToBytes(bytes.value)), path);
+        return;
+      }
+      const res = await importExcel(path);
+      if (!res.ok) throw new Error(res.error.message);
+      addSheet(res.value);
+      return;
     }
+    const file = await pickLocalFile('.xlsx,.csv');
+    if (!file) return;
+    if (file.name.toLowerCase().endsWith('.csv')) {
+      addTableFromCsv(await file.text(), file.name);
+      return;
+    }
+    toast('warning', i18next.t('app.file.importNeedsDesktop'));
+  } catch (error: unknown) {
+    logger.error('spreadsheet import failed', error);
+    toast('error', i18next.t('app.file.importFailed', { message: error instanceof Error ? error.message : String(error) }));
   }
+}
+
+function activeLayerId(): EntityId | null {
+  const { bundle, activePageId } = useDocStore.getState();
+  return bundle.pages[activePageId]?.layerOrder[0] ?? null;
+}
+
+function addSheet(sheet: { sheet_name: string; headers: string[]; rows: string[][] }): void {
+  const layerId = activeLayerId();
+  if (!layerId) return;
+  const table = sheetToTableEntity(
+    sheet,
+    layerId,
+    useDocStore.getState().bundle.document.defaultDrawingStyle,
+    idDeps,
+  );
+  useDocStore.getState().addBatchEntities([table]);
+  toast('success', i18next.t('app.file.importedTable', { name: sheet.sheet_name }));
+}
+
+function addTableFromCsv(text: string, name: string): void {
+  const lines = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
+  const parsed = lines.map((line) => line.split(',').map((cell) => cell.trim().replace(/^"|"$/g, '')));
+  const [headers = [], ...rows] = parsed;
+  addSheet({ sheet_name: name, headers, rows });
 }
 
 /** Persist crash-recovery autosave snapshot (SQLite in Tauri, localStorage fallback). */

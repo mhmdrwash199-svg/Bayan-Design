@@ -13,6 +13,25 @@ export interface RenderTarget {
   height: number;
 }
 
+/** Raster export contract (PNG/JPG/WebP) implemented by the adapter. */
+export interface BitmapExportOptions {
+  format: 'png' | 'jpeg' | 'webp';
+  /** 0..1; ignored for PNG. */
+  quality?: number;
+  /** 1 = CSS pixels, 2 = retina/high-DPI, etc. */
+  multiplier?: number;
+  /** World-space margin around the tight content bounds. */
+  padding?: number;
+  /** CSS color or null for transparency. JPEG always falls back to white. */
+  background?: string | null;
+}
+
+export interface BitmapExportResult {
+  blob: Blob;
+  width: number;
+  height: number;
+}
+
 /** One rendering operation derived from a document change. */
 export type RenderOp =
   | { kind: 'add'; entityId: string; entity: AnyCanvasEntity }
@@ -39,6 +58,11 @@ export interface IRendererAdapter {
   applyDiff(diff: RenderDiff): void;
   /** Camera changed: re-sync viewport transform (world<->screen via canvas-controller). */
   setCamera(camera: { x: number; y: number; zoom: number }): void;
+  /**
+   * Render the full visible page to a bitmap, independent of the current
+   * camera/zoom. Implementations must restore the viewport and background.
+   */
+  exportBitmap(options: BitmapExportOptions): Promise<BitmapExportResult>;
   /** Release everything: objects, listeners, caches (ERR-016). */
   dispose(): void;
 }

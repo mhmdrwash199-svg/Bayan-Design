@@ -4,7 +4,7 @@ import en from './en.json';
 import ar from './ar.json';
 
 export type Locale = 'en' | 'ar';
-export const DEFAULT_LOCALE: Locale = 'en';
+export const DEFAULT_LOCALE: Locale = 'ar';
 
 export const LOCALE_RESOURCES = {
   en: { translation: en },

@@ -150,13 +150,14 @@ Every interactive control must explicitly implement all four states:
 - Switching between Top and Bottom MUST preserve tool groups, order, active tool, and flyout state.
 
 ### 7.2 Grouped Toolbars & Progressive Disclosure
-To prevent dozens of buttons crowding the screen, tools are organized into **5 logical groups** plus core navigation, separated by `1px` vertical dividers (`--border-default`):
+To prevent dozens of buttons crowding the screen, tools are organized into **logical groups** plus core navigation, separated by `1px` vertical dividers (`--border-default`):
 1. **Core Navigation:** `Select (V)`, `Hand (H)`
 2. **Shapes Group (Flyout):** Rectangle (default visible), Rounded Rectangle, Square, Circle, Ellipse, Triangle, Polygon, Star, Diamond, Line, Custom Shapes.
 3. **Arrows & Connectors Group (Flyout):** Straight Arrow, Curved Arrow, Double Arrow, Elbow Connector, Orthogonal Connector, Flowchart Connectors, Relationship Links.
 4. **Drawing Group (Flyout):** Pen, Pencil, Freehand, Brush, Highlighter, Eraser.
 5. **Text & Annotation Group (Flyout):** Text, Sticky Notes, Callouts, Comments, Labels.
 6. **Media & Documents Group (Flyout):** Image, PDF Page, Excel Data, Tables, Frames, External Assets.
+7. **Presenter Group:** Laser Pointer (X) — a fading classroom pointer trail; it never creates an object or an undo entry.
 
 - **Secondary Access:** Flyout panels (click chevron or long-press/right-click tool), Overflow Menu (when window narrows), **Recently Used Tools**, and **Favorites**.
 - **Drawing Style Switcher:** Accessible directly in the Contextual Toolbar / Quick Style Bar (`Architect` · `Artist` · `Cartoonist`).
@@ -257,7 +258,7 @@ Base unit: `4px` (`4, 8, 12, 16, 20, 24, 32px`).
 
 | Area | Shortcut |
 | :--- | :--- |
-| Tools | V Select · H Hand (or hold Space) · P Pen · N Pencil · B Brush · E Eraser · T Text · R Rectangle · O Ellipse · L Line · A Arrow · C Connector · F Frame · I Image |
+| Tools | V Select · H Hand (or hold Space) · P Pen · N Pencil · B Brush · E Eraser · X Laser pointer · T Text · R Rectangle · O Ellipse · L Line · A Arrow · C Connector · F Frame · I Image |
 | Edit | Ctrl+Z / Ctrl+Shift+Z (and Ctrl+Y) · Ctrl+X/C/V · Ctrl+D Duplicate · Delete/Backspace · Ctrl+A |
 | Arrange | Ctrl+G Group · Ctrl+Shift+G Ungroup · Ctrl+] / Ctrl+[ forward/back · Ctrl+Shift+] / [ front/back · Ctrl+L Lock · Ctrl+Shift+H Hide |
 | View | Ctrl+0 Fit · Ctrl+1 100% · Ctrl+2 Zoom to Selection · Ctrl+= / Ctrl+- zoom · Ctrl+' Grid · Ctrl+; Guides · Ctrl+R Rulers |

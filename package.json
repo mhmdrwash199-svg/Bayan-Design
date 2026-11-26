@@ -1,6 +1,6 @@
 {
   "name": "bayan-design",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Bayan Design (بيان ديزاين) — Offline-first Windows desktop infinite-canvas creative workspace (Tauri 2 + React + TypeScript).",
   "packageManager": "pnpm@10.34.9",
@@ -31,10 +31,14 @@
     "test:e2e": "pnpm --filter @bayan/e2e test",
     "bench": "vitest bench --run",
     "docs": "typedoc --options typedoc.json",
-    "guards": "node scripts/check-no-emoji.mjs && node scripts/check-tokens.mjs && node scripts/check-contrast.mjs && node scripts/guard-no-exe.mjs && node scripts/check-file-limits.mjs && node scripts/check-licenses.mjs",
+    "guards": "node scripts/check-no-emoji.mjs && node scripts/check-tokens.mjs && node scripts/check-contrast.mjs && node scripts/guard-release.mjs && node scripts/check-file-limits.mjs && node scripts/check-licenses.mjs",
     "rust:check": "node scripts/rust-check.mjs",
     "license:check": "node scripts/check-licenses.mjs",
-    "prepare": "husky"
+    "prepare": "husky",
+    "build": "pnpm --filter @bayan/desktop build",
+    "tauri:build": "pnpm --filter @bayan/desktop tauri build",
+    "release:build": "pnpm verify && pnpm tauri:build",
+    "version:bump": "node scripts/bump-version.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",

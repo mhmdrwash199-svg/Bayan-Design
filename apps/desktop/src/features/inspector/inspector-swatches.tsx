@@ -12,6 +12,12 @@ export const STROKE_SWATCH_VARS = [
   '--swatch-stroke-4',
   '--swatch-stroke-5',
   '--swatch-stroke-6',
+  '--swatch-stroke-7',
+  '--swatch-stroke-8',
+  '--swatch-stroke-9',
+  '--swatch-stroke-10',
+  '--swatch-stroke-11',
+  '--swatch-stroke-12',
 ] as const;
 
 export const FILL_SWATCH_VARS = [
@@ -20,6 +26,11 @@ export const FILL_SWATCH_VARS = [
   '--swatch-fill-3',
   '--swatch-fill-4',
   '--swatch-fill-5',
+  '--swatch-fill-6',
+  '--swatch-fill-7',
+  '--swatch-fill-8',
+  '--swatch-fill-9',
+  '--swatch-fill-10',
 ] as const;
 
 export function readCssVar(name: string): string {
@@ -30,7 +41,7 @@ export function readCssVar(name: string): string {
 export function PropSection({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-medium text-[var(--text-secondary)]">{label}</span>
+      <span className="text-xs font-medium text-[var(--text-secondary)]">{label}</span>
       {children}
     </div>
   );
@@ -55,7 +66,7 @@ function SwatchButton({
       aria-label={`${label} ${cssVar}`}
       aria-pressed={isActive}
       onClick={() => onPick(readCssVar(cssVar) || null)}
-      className={`h-6 w-6 rounded-[var(--radius-input)] border transition-transform hover:scale-105 ${
+      className={`h-[var(--swatch-size)] w-[var(--swatch-size)] shrink-0 rounded-[var(--radius-input)] border transition-transform hover:scale-110 ${
         isActive ? 'border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]' : 'border-[var(--border-default)]'
       }`}
       style={{ background: `var(${cssVar})` }}
@@ -78,18 +89,18 @@ export function SwatchRow({
 }) {
   const pickerValue = activeColor && activeColor.startsWith('#') ? activeColor : readCssVar('--accent-primary');
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1">
       {allowTransparent ? (
         <button
           type="button"
           aria-label={`${label}: transparent`}
           aria-pressed={activeColor === null}
           onClick={() => onPick(null)}
-          className={`flex h-6 w-6 items-center justify-center rounded-[var(--radius-input)] border bg-[var(--bg-secondary)] text-[var(--text-muted)] transition-transform hover:scale-105 ${
+          className={`flex h-[var(--swatch-size)] w-[var(--swatch-size)] shrink-0 items-center justify-center rounded-[var(--radius-input)] border bg-[var(--bg-secondary)] text-[var(--text-muted)] transition-transform hover:scale-110 ${
             activeColor === null ? 'border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]' : 'border-[var(--border-default)]'
           }`}
         >
-          <Slash size={12} strokeWidth={1.75} aria-hidden />
+          <Slash size={14} strokeWidth={1.75} aria-hidden />
         </button>
       ) : null}
       {vars.map((v) => (
@@ -97,9 +108,9 @@ export function SwatchRow({
       ))}
       <label
         aria-label={`${label} custom`}
-        className="relative inline-flex h-6 w-6 cursor-pointer items-center justify-center overflow-hidden rounded-[var(--radius-input)] border border-[var(--border-default)] bg-[var(--bg-secondary)]"
+        className="relative inline-flex h-[var(--swatch-size)] w-[var(--swatch-size)] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[var(--radius-input)] border border-[var(--border-default)] bg-[var(--bg-secondary)]"
       >
-        <Pipette size={12} strokeWidth={1.75} aria-hidden className="text-[var(--text-secondary)]" />
+        <Pipette size={14} strokeWidth={1.75} aria-hidden className="text-[var(--text-secondary)]" />
         <input
           type="color"
           aria-label={label}
@@ -130,7 +141,7 @@ export function OptionButton({
       aria-label={label}
       aria-pressed={active}
       onClick={onClick}
-      className={`flex h-7 flex-1 items-center justify-center rounded-[var(--radius-input)] border text-xs transition-colors ${
+      className={`flex h-[var(--control-height)] flex-1 items-center justify-center rounded-[var(--radius-input)] border text-xs transition-colors ${
         active
           ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]'
           : 'border-[var(--border-default)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'

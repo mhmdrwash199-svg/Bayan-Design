@@ -25,6 +25,30 @@
   --color-info: var(--status-info);
 }
 
+/* Toolbar flyout entrance (design.md §6 Motion: 120ms ease-out, no bounce). */
+@keyframes toolbar-flyout-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Scope the animation to the OPEN state only: a closed-only animation would
+   make Radix Presence wait for an animationend that never fires and leave an
+   invisible overlay in the DOM. */
+.toolbar-flyout[data-state='open'] {
+  transform-origin: center top;
+  animation: toolbar-flyout-in 140ms ease-out;
+}
+
+[data-dock='bottom'] .toolbar-flyout[data-state='open'] {
+  transform-origin: center bottom;
+}
+
 /* Canvas grid placeholder (design.md §12 Grid): dots via radial-gradient of
    --canvas-grid; spacing derived from grid size at current zoom. Replaced by
    the graphics-engine grid renderer in Phase 2. */

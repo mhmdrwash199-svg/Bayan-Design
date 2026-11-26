@@ -17,7 +17,8 @@
 | Infinite Canvas with smooth Pan/Zoom, Grid, Snap, Rulers, Guides | macOS & Linux builds (architecture stays portable, deferred to `FUTURE`) |
 | Grouped Horizontal Toolbar (Dock Top / Dock Bottom) | Full native PDF text/font rewriting inside arbitrary PDFs |
 | Non-destructive Three Drawing Styles (`Architect`, `Artist`, `Cartoonist`) | Full Excel formula engine / spreadsheet clone |
-| Portable `.bayan` container + SQLite autosave/recovery | **Building `.exe` / MSI / NSIS installer now (DEFERRED per user)** |
+| Portable `.bayan` container + SQLite autosave/recovery | Paid Authenticode code signing (unsigned build accepted; Tauri minisign signatures secure updates) |
+| NSIS per-user installer + in-app updater via GitHub Releases (approved 2026-11-26) | MSI packaging and auto-start services |
 
 ---
 
@@ -84,7 +85,8 @@ flowchart TB
 | **ADR-002** | **Renderer behind an Adapter; Fabric.js v6 is the initial candidate, Rough.js for styles** (merged with former ADR-006 spike, see §13) | Need vector editability, transforms, & 3 drawing styles | Konva.js, PixiJS, Raw SVG/Canvas2D | Adapter keeps the choice reversible; Fabric v6 has native TS, transform handles, & SVG export; Rough.js keeps styles vector. Benchmark against §11.4 budgets in Phase 1 | **Needs Validation** |
 | **ADR-003** | **`.bayan` as Portable ZIP + Local SQLite** | Need portable project files + crash recovery | Single SQLite `.bayan` file | ZIP separates binary assets cleanly (`assets/<sha256>`) and prevents autosave crashes from corrupting saved `.bayan` | **Confirmed** |
 | **ADR-004** | **Rust `calamine` + `rust_xlsxwriter` for Excel** | `npm xlsx` is stuck at vulnerable v0.18.5 | SheetJS CDN tarball | Native Rust crates are MIT/Apache-2.0, actively maintained, and handle large workbooks off the UI thread | **Confirmed** |
-| **ADR-005** | **No `.exe` Build Now + Desktop Launcher** | User explicitly deferred `.exe` packaging | `tauri build` NSIS/MSI | Builder provides a Desktop launcher (`Launch Bayan Design.bat`) running `tauri dev` until user approves `.exe` | **Confirmed** |
+| **ADR-005** | **No `.exe` Build Now + Desktop Launcher** | User explicitly deferred `.exe` packaging | `tauri build` NSIS/MSI | Builder provides a Desktop launcher (`Launch Bayan Design.bat`) running `tauri dev` until user approves `.exe` | **Superseded 2026-11-26 by ADR-016** |
+| **ADR-016** | **NSIS per-user installer + Tauri updater via GitHub Releases** | User approved EXE, free/unlimited installer and complete update path on 2026-11-26 | MSI, Squirrel, custom updater server | NSIS `currentUser` avoids admin/UAC; Tauri minisign signing authenticates updates; GitHub Releases is free and unlimited; unsigned Authenticode accepted with documented SmartScreen warning. See [docs/RELEASING.md](./docs/RELEASING.md) and [ADR-016](./docs/decisions/ADR-016-windows-release.md) | **Confirmed** |
 
 ---
 
@@ -137,16 +139,16 @@ flowchart LR
     P3 --> M3{"Milestone 3: All Tools + 3 Styles + Inspector"}
     M3 --> P4["Phase 4: Documents, Storage & Export"]
     P4 --> M4{"Milestone 4: .bayan + PDF/Excel + Exports"}
-    M4 --> P5["Phase 5: Quality, Perf & Desktop Run (NO EXE)"]
+    M4 --> P5["Phase 5: Quality, Perf & Windows Release Packaging"]
 ```
 
 ---
 
 ### PHASE 1 — FOUNDATION & ARCHITECTURE
 
-1. **Objective:** Establish the monorepo, Tauri 2 + React/TS shell, Design System tokens, contrast verification, and technical prototypes (Fabric v6 + Rough.js benchmark, PDF.js/pdf-lib check), plus the Desktop Launcher.
+1. **Objective:** Establish the monorepo, Tauri 2 + React/TS shell, Design System tokens, contrast verification, and technical prototypes (Fabric v6 + Rough.js benchmark, PDF.js/pdf-lib check).
 2. **Scope:**
-   - `MUST HAVE`: Monorepo workspace (`pnpm`), Tauri 2 + WebView2 shell, `ui-kit` with Dark/Light tokens from `design.md`, WCAG contrast check, Workspace 9-region layout skeleton, Top/Bottom dockable toolbar shell, Desktop Launcher script (`NO EXE`).
+   - `MUST HAVE`: Monorepo workspace (`pnpm`), Tauri 2 + WebView2 shell, `ui-kit` with Dark/Light tokens from `design.md`, WCAG contrast check, Workspace 9-region layout skeleton, Top/Bottom dockable toolbar shell. (Desktop Launcher was the initial dev-mode substitute; superseded by ADR-016.)
    - `SHOULD HAVE`: Fabric v6 + Rough.js 5,000-object benchmark prototype; Theme preview in Settings.
    - `COULD HAVE`: RTL/LTR toggle preview in shell.
    - `FUTURE`: macOS/Linux CI targets.
@@ -157,10 +159,10 @@ flowchart LR
    - Implement CSS variables & Tailwind config in `packages/ui-kit` matching `design.md` Dark/Light tokens; run contrast audit script.
    - Build Workspace Shell (App Menu, Quick Actions, Dockable Horizontal Toolbar Top/Bottom, collapsible Layers & Inspector panels, Bottom Status Bar) using `lucide-react` only.
    - Run prototype benchmark for Fabric.js v6 + Rough.js (pan/zoom FPS at 1,000 and 5,000 objects) and record result in `project.md`.
-   - Create `%USERPROFILE%\Desktop\Launch Bayan Design.bat` pointing to `d:\Bayan Desgin` to launch `pnpm dev`.
+   - Keep the optional `scripts/launch-desktop.bat` dev launcher for contributors (release install is the user-facing path).
 5. **Required Components:** `apps/desktop`, `src-tauri`, `packages/shared-types`, `packages/ui-kit`, `scripts/launch-desktop.bat`.
 6. **Dependencies:** Node/pnpm, Rust toolchain, WebView2 Runtime (pre-installed on Win 11).
-7. **Deliverables:** Runnable Tauri 2 desktop window, verified theme tokens, benchmark report, Desktop Launcher `.bat`.
+7. **Deliverables:** Runnable Tauri 2 desktop window, verified theme tokens, benchmark report.
 8. **Acceptance Criteria:**
    - App opens cleanly via Desktop Launcher without building `.exe`.
    - Dark Mode is default; toggling Light Mode persists across restarts.
@@ -266,11 +268,11 @@ flowchart LR
 
 ### PHASE 5 — QUALITY, PERFORMANCE & RELEASE READINESS (NO `.exe` BUILD NOW)
 
-1. **Objective:** Harden performance, memory, security, error handling, and full test coverage across large canvases and documents, and verify Beta readiness via the Desktop Launcher. **Packaging/compiling `.exe` is explicitly DEFERRED until user approval.**
+1. **Objective:** Harden performance, memory, security, error handling, and full test coverage across large canvases and documents, then ship the approved Windows installer and updater.
 2. **Scope:**
-   - `MUST HAVE`: Large Canvas stress testing (5,000+ objects), Memory profiling & leak fixes (WebView2 + PDF cache), File integrity & corrupt-file recovery tests, Full Unit/Integration/E2E suite, Desktop Launcher verification, Release/Beta documentation.
-   - `DEFERRED (USER APPROVAL REQUIRED)`: Windows `.exe` / NSIS / MSI Installer build, Code Signing, Auto-Update server/mechanism.
-3. **Sub-Phases:** `5.1` Performance & Memory Optimization · `5.2` Security & File Integrity Audit · `5.3` Full Automated Test Suite · `5.4` Beta Readiness & Documentation (`NO EXE`).
+   - `MUST HAVE`: Large Canvas stress testing (5,000+ objects), Memory profiling & leak fixes (WebView2 + PDF cache), File integrity & corrupt-file recovery tests, Full Unit/Integration/E2E suite, Release/Beta documentation.
+   - `APPROVED 2026-11-26`: Windows NSIS per-user installer, Tauri minisign signing, in-app auto-update via GitHub Releases, `.bayan` file association. Authenticode signing remains optional.
+3. **Sub-Phases:** `5.1` Performance & Memory Optimization · `5.2` Security & File Integrity Audit · `5.3` Full Automated Test Suite · `5.4` Beta Readiness & Documentation · `5.5` Windows Release Packaging & Updater.
 4. **Detailed Tasks:**
    - Profile memory & frame times on 5,000-entity canvases + 50-page PDFs; tune Quadtree & LRU caches.
    - Fuzz-test `.bayan` loader with truncated/corrupt ZIPs and invalid schemas to ensure graceful `FileLoadError` handling.
@@ -296,7 +298,7 @@ flowchart LR
 
 - **Security (Offline-First):** Tauri 2 minimal capabilities/CSP, no remote code execution, sanitized SVG import (strip `<script>` and event handlers), atomic file writes, SHA-256 asset verification.
 - **Testing Pyramid:** Unit (`packages/*`, Rust crates) -> Integration (`.bayan` I/O, IPC, PDF/Excel) -> E2E (Canvas workflows, Toolbar docking, Theme switching).
-- **Release Policy (User Override):** **No `.exe`, `.msi`, or NSIS installer is built now.** The product runs via a **Desktop Launcher** (`Launch Bayan Design.bat` on `%USERPROFILE%\Desktop`) invoking `pnpm dev` inside `d:\Bayan Desgin` until the user explicitly requests `.exe` generation.
+- **Release Policy (updated 2026-11-26, supersedes the earlier NO-EXE override):** Ship a **NSIS per-user Windows installer** built from `apps/desktop/src-tauri` via `pnpm release:build`. Tauri 2 updater artifacts are the setup `.exe` plus its `.exe.sig` (signed with Tauri minisign) and are published to **GitHub Releases**; the app checks `latest.json` at startup and from Settings. Signing secrets live only in GitHub Actions secrets and the local git-ignored `.tauri-keys/`. No release is published without the user's repository details and approval. Full procedure: [docs/RELEASING.md](./docs/RELEASING.md).
 
 ---
 
@@ -625,7 +627,7 @@ These are *hypotheses* (Needs Validation), not promises.
 | Hardcoded colors / left-right CSS | Stylelint-style check (custom ESLint/regex script `scripts/check-tokens`) fails on `#hex` outside token files and on `left:/right:/margin-left` in UI |
 | Emoji / unicode icons | Script `scripts/check-no-emoji` scans `.ts/.tsx/.css` for emoji ranges |
 | Unapproved dependency | CI compares `package.json`/`Cargo.toml` against Dependency Matrix; new entries require ADR |
-| `.exe` built accidentally | `tauri build` disabled in scripts: root `package.json` has **no** `build:exe` script; `scripts/guard-no-exe` fails if `bundle.active` is true in `tauri.conf.json` (set `false` until user approves) |
+| Unverified or unsigned release shipped | `pnpm release:build` runs `pnpm verify` first; `scripts/guard-release.mjs` enforces NSIS `currentUser`, updater artifacts, icons, and a signing pubkey; secrets are never stored in the repo |
 | Dead buttons | E2E "no dead controls" test iterates toolbar registry: every registered command must have a handler and a test |
 | Schema drift | Snapshot tests on serialized fixtures + migration tests |
 | Regressions | Each registry entry in `agent.md` links a regression test; CI verifies the test file exists |
@@ -691,6 +693,8 @@ Rust crates proposed (all to pass `cargo deny`): `tauri` 2.x, `serde`, `serde_js
 | 2026-11-21 | ADR-006/002 renderer = Fabric v6 behind adapter (spike result); ADR-012 = rbush (19x); ADR-011 = pdf-lib for vector PDF (Arabic caveat); ADR-013 = own ULID impl (0 deps); ADR-009 = Prettier; ADR-014 = thiserror+serde contract (implemented); ADR-015 = react-i18next (implemented); ADR-008 = Playwright via WebView2 CDP; ADR-007 boolean ops deferred to Phase 3 with rationale | Builder |
 | 2026-11-21 | MSVC Build Tools + rustup msvc toolchain installed on this machine (Tauri requirement; GNU toolchain alone cannot link WebView2) | Builder |
 | 2026-11-21 | Workspace deps declared ahead of use (Phase 2-4 packages): knip `dependencies` rule = warn until packages consume each other (Phase 2); `unlisted`/`unresolved` stay error | Builder |
+| 2026-11-26 | **Windows release approved (ADR-016):** NSIS `currentUser` installer + Tauri minisign updater via GitHub Releases; Arabic default UI; unsigned Authenticode accepted. Version bump tooling and version-consistency guard added; release runbook in docs/RELEASING.md | User + Builder |
+| 2026-11-26 | Signed `1.0.0` installer built (`Bayan Design_1.0.0_x64-setup.exe` + `.exe.sig`); silent per-user install, launch (Arabic start screen) and 5-format export verified. Publishing blocked until a real GitHub repository replaces `OWNER/REPO` | Builder |
 
 
 
@@ -698,6 +702,8 @@ Rust crates proposed (all to pass `cargo deny`): `tauri` 2.x, `serde`, `serde_js
 ---
 
 ## 18. Phase 4, Phase 5 & Excalidraw-Style UI Completion Report (2026-11-21)
+
+> **Note (2026-11-26):** The "NO `.exe`" statements in this historical report are superseded by the user's release approval (ADR-016, §7). Current builds use `pnpm release:build` and [docs/RELEASING.md](./docs/RELEASING.md).
 
 - **Milestone 4 (Phase 4 — Documents, Storage & Export): COMPLETE**
   - Implemented `packages/file-engine/src/bayan-codec.ts` (`serializeBundleToEntries`, `deserializeEntriesToBundle` with Zod + `validateProject` + zip-slip path guard `ERR-013`, `sheetToTableEntity`, `tableEntityToSheet`) — 97%+ line coverage.

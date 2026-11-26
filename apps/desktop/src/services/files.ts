@@ -43,6 +43,16 @@ export function openBayan(path: string): Promise<AppResult<FileEntry[]>> {
   return call<FileEntry[]>('open_bayan', { path });
 }
 
+/** Write an exported image/PDF/SVG atomically to a user-chosen path. */
+export function writeFileBase64(path: string, dataBase64: string): Promise<AppResult<number>> {
+  return call<number>('write_file_base64', { path, dataBase64 });
+}
+
+/** Read an imported file as base64 bytes. */
+export function readFileBase64(path: string): Promise<AppResult<string>> {
+  return call<string>('read_file_base64', { path });
+}
+
 /** Import the first sheet of an xlsx (P4.4). */
 export function importExcel(path: string): Promise<AppResult<SheetDataPayload>> {
   return call<SheetDataPayload>('import_excel', { path });
@@ -61,4 +71,9 @@ export function autosaveSnapshot(projectName: string, payload: string): Promise<
 /** Restore the latest autosave payload for a project (P4.2). */
 export function restoreAutosave(projectName: string): Promise<AppResult<string | null>> {
   return call<string | null>('restore_autosave', { projectName });
+}
+
+/** `.bayan` path passed by the OS file association, if any. */
+export function startupProjectPath(): Promise<AppResult<string | null>> {
+  return call<string | null>('startup_project_path');
 }

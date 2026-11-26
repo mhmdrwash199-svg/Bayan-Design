@@ -133,6 +133,15 @@ export class HistoryEngine {
     this.undoStack = [];
     this.redoStack = [];
   }
+
+  /**
+   * Swap in a different document (open/new project) and drop history. Reusing
+   * the same engine instance keeps every store action closure valid.
+   */
+  load(doc: DocumentBundle): void {
+    this.doc = doc;
+    this.clear();
+  }
 }
 
 // ---- Command factories (entity.md §7 core command types) ----

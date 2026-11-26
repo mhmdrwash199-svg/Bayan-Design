@@ -6,7 +6,9 @@
  */
 import type { EntityId } from '@bayan/shared-types';
 import type { WorldPoint } from '@bayan/shared-types';
+import { branchAltEnd, branchFork } from '@bayan/document-model';
 import type { AnyCanvasEntity, ConnectorEntity } from '@bayan/document-model';
+import { boundaryPointFor, outlineForEntity } from './connector-outline';
 
 export interface WorldBox {
   x: number;
@@ -38,6 +40,7 @@ export function anchorPoint(box: WorldBox, anchor: AnchorName): WorldPoint {
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 } as WorldPoint;
   }
 }
+
 
 /** Nearest anchor (top/right/bottom/left) of a box to a target point. */
 export function nearestAnchor(box: WorldBox, target: WorldPoint): AnchorName {
@@ -74,10 +77,10 @@ export function resolveEndpoints(
     if (!target) return { point: fallback, anchor: fallbackAnchor };
     const box = connectorBounds(target);
     if (binding.anchor === 'custom' && binding.offset) {
-      return {
-        point: { x: box.x + binding.offset.nx * box.width, y: box.y + binding.offset.ny * box.height } as WorldPoint,
-        anchor: nearestAnchor(box, otherEnd),
-      };
+      // The offset stores a border-relative target; re-project it onto the real
+      // outline so polygon shapes keep the arrow on their edge after moves.
+      const offsetPoint = { x: box.x + binding.offset.nx * box.width, y: box.y + binding.offset.ny * box.height } as WorldPoint;
+      return { point: boundaryPointFor(box, offsetPoint, outlineForEntity(target)), anchor: nearestAnchor(box, otherEnd) };
     }
     // 'custom' without offset still falls back to the nearest facing anchor
     const anchor: AnchorName = binding.anchor === 'custom' ? nearestAnchor(box, otherEnd) : binding.anchor;
@@ -101,6 +104,8 @@ export function routePoints(connector: ConnectorEntity, entities: Record<string,
     case 'double-arrow':
     case 'relationship':
       return [start, end];
+    case 'branch':
+      return [start, branchFork(start, end) as WorldPoint, end];
     case 'curved':
       return curvedPoints(start, end);
     case 'elbow':
@@ -109,6 +114,22 @@ export function routePoints(connector: ConnectorEntity, entities: Record<string,
     case 'orthogonal':
       return orthogonalPoints(start, end);
   }
+}
+
+/** Second arm endpoint of a branch arrow (stored waypoint or default mirror). */
+export function branchAltPoint(connector: ConnectorEntity, entities: Record<string, AnyCanvasEntity>): WorldPoint {
+  const stored = connector.waypoints[0];
+  if (stored) return stored as WorldPoint;
+  const { start, end } = resolveEndpoints(connector, entities);
+  return branchAltEnd(start, end) as WorldPoint;
+}
+
+/** Every stroked polyline of a connector (a branch arrow has two arms). */
+export function connectorSegments(connector: ConnectorEntity, entities: Record<string, AnyCanvasEntity>): WorldPoint[][] {
+  const route = routePoints(connector, entities);
+  if (connector.connectorKind !== 'branch') return [route];
+  const fork = route[1] ?? route[0];
+  return fork ? [route, [fork, branchAltPoint(connector, entities)]] : [route];
 }
 
 function bboxOf(point: WorldPoint): WorldBox {

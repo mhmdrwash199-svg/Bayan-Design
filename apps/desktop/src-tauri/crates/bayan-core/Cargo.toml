@@ -15,7 +15,6 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 calamine = { version = "0.38", default-features = false }
 rust_xlsxwriter = { version = "0.79" }
 sha2 = "0.10"
-tracing = "0.1"
 
 [dev-dependencies]
 tempfile = "3"

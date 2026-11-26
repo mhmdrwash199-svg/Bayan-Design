@@ -13,27 +13,21 @@ import { StatusBar } from '../features/status-bar/status-bar';
 import { DevOverlay } from '../features/dev-tools/dev-overlay';
 import { SettingsDialog } from '../features/settings/settings-dialog';
 import { CommandPalette } from '../features/command-palette/command-palette';
+import { ProjectsDialog } from '../features/projects/projects-dialog';
+import { StartScreen } from '../features/start-screen/start-screen';
+import { ExportDialog } from '../features/export/export-dialog';
+import { Toaster } from '../features/toasts/toaster';
+import { UpdateWatcher } from '../features/updates/update-watcher';
 import { attachGlobalShortcuts } from './commands/global-shortcuts';
-import { loadPreferences } from '../services/preferences';
 import { runAutosave } from '../services/document-io';
-import { logger } from '../services/logger';
+import { hasProjectContent, saveProjectSnapshot } from '../services/projects';
 
 function useAppLifecycle(): void {
   const { i18n } = useTranslation();
   const theme = useUiStore((s) => s.theme);
   const locale = useUiStore((s) => s.locale);
-  const hydrate = useUiStore((s) => s.hydrate);
+  const uiScale = useUiStore((s) => s.uiScale);
   const revision = useDocStore((s) => s.revision);
-
-  useEffect(() => {
-    const started = Date.now();
-    void loadPreferences().then((prefs) => {
-      hydrate(prefs);
-      applyTheme(prefs.theme);
-      void i18n.changeLanguage(prefs.locale);
-      logger.info(`preferences hydrated in ${Date.now() - started}ms`);
-    });
-  }, [hydrate, i18n]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -45,6 +39,10 @@ function useAppLifecycle(): void {
     if (i18n.language !== locale) void i18n.changeLanguage(locale);
   }, [locale, i18n]);
 
+  useEffect(() => {
+    document.documentElement.dataset.uiScale = uiScale;
+  }, [uiScale]);
+
   useEffect(() => attachGlobalShortcuts(), []);
 
   useEffect(() => {
@@ -52,7 +50,9 @@ function useAppLifecycle(): void {
     useUiStore.getState().setSaveStatus('unsaved');
     const timer = window.setTimeout(() => {
       useUiStore.getState().setSaveStatus('saving');
-      void runAutosave(useDocStore.getState().bundle).then(() => {
+      const bundle = useDocStore.getState().bundle;
+      void runAutosave(bundle).then(() => {
+        if (hasProjectContent(bundle)) saveProjectSnapshot(bundle);
         useUiStore.getState().setSaveStatus('saved');
       });
     }, 1_500);
@@ -72,7 +72,7 @@ function FloatingChrome() {
         <MenuBar />
       </div>
       <div
-        className={`pointer-events-none fixed inset-x-0 z-[var(--z-toolbar)] flex justify-center px-16 ${
+        className={`pointer-events-none fixed inset-x-0 z-[var(--z-toolbar)] flex justify-center px-6 ${
           toolbarDock === 'top' ? 'top-3' : 'bottom-14'
         }`}
       >
@@ -103,8 +103,13 @@ export function App() {
         </main>
         <FloatingChrome />
         <StatusBar />
+        <StartScreen />
         <SettingsDialog />
+        <ProjectsDialog />
+        <ExportDialog />
         <CommandPalette />
+        <Toaster />
+        <UpdateWatcher />
       </div>
     </TooltipProvider>
   );

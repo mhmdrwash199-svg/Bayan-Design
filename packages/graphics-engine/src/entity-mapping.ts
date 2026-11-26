@@ -3,6 +3,7 @@
  * drives every visual property; nothing here imports fabric (only shapes the
  * plain-object options the Fabric adapter consumes). Testable in Node.
  */
+import { polygonPointsFor } from '@bayan/document-model';
 import type { AnyCanvasEntity, ShapeEntity, TextEntity, ConnectorEntity } from '@bayan/document-model';
 
 /** Generic painted-object options shared by all mapped objects. */
@@ -23,8 +24,26 @@ export interface PaintedOptions {
   stroke: string | null;
   strokeWidth: number;
   strokeDashArray: number[] | null;
+  strokeLineJoin: 'miter' | 'round' | 'bevel';
+  strokeLineCap: 'butt' | 'round' | 'square';
   strokeUniform: boolean;
   shadow: { color: string; blur: number; offsetX: number; offsetY: number } | null;
+}
+
+/** Stroke-related options (join fallback is only hit for stroke-less shapes). */
+function strokePaint(
+  stroke: AnyCanvasEntity['style']['stroke'],
+): Pick<PaintedOptions, 'stroke' | 'strokeWidth' | 'strokeDashArray' | 'strokeLineJoin' | 'strokeLineCap'> {
+  if (!stroke) {
+    return { stroke: null, strokeWidth: 0, strokeDashArray: null, strokeLineJoin: 'round', strokeLineCap: 'round' };
+  }
+  return {
+    stroke: stroke.color,
+    strokeWidth: stroke.width,
+    strokeDashArray: stroke.dashArray ?? null,
+    strokeLineJoin: stroke.lineJoin,
+    strokeLineCap: stroke.lineCap,
+  };
 }
 
 /** Paint/transform options derived from BaseCanvasEntity fields. */
@@ -44,9 +63,7 @@ export function paintOptions(entity: AnyCanvasEntity): PaintedOptions {
     visible: entity.visible,
     opacity: style.opacity,
     fill: style.fill?.kind === 'solid' ? style.fill.color : null,
-    stroke: style.stroke?.color ?? null,
-    strokeWidth: style.stroke?.width ?? 0,
-    strokeDashArray: style.stroke?.dashArray ?? null,
+    ...strokePaint(style.stroke),
     strokeUniform: true,
     shadow: style.shadow ?? null,
   };
@@ -67,33 +84,36 @@ export function fabricClassForShape(shape: ShapeEntity): 'Rect' | 'Circle' | 'El
     diamond: 'Polygon',
     line: 'Line',
     custom: 'Path',
+    parallelogram: 'Polygon',
+    trapezoid: 'Polygon',
+    cross: 'Polygon',
+    chevron: 'Polygon',
+    'block-arrow': 'Polygon',
+    'speech-bubble': 'Polygon',
+    document: 'Polygon',
+    database: 'Polygon',
+    cloud: 'Polygon',
   };
   return byKind[kind];
 }
 
-/** rx for rounded rect (cornerRadius), undefined otherwise. */
+/**
+ * rx for rectangles: rounded-rect always rounds; rect/square round only when
+ * set. Clamped to half the short side so any larger value renders a full pill
+ * instead of overflowing Fabric's rectangle corner maths.
+ */
 export function rectRadius(shape: ShapeEntity): number | undefined {
-  return shape.shapeKind === 'rounded-rect' ? (shape.cornerRadius ?? 8) : undefined;
+  let raw: number | undefined;
+  if (shape.shapeKind === 'rounded-rect') raw = shape.cornerRadius ?? 8;
+  else if (shape.shapeKind === 'rect' || shape.shapeKind === 'square') raw = shape.cornerRadius;
+  if (raw === undefined) return undefined;
+  const limit = Math.min(shape.transform.width, shape.transform.height) / 2;
+  return Math.max(0, Math.min(raw, limit));
 }
 
-/** Polygon points for polygon/star/diamond kinds (unit-space, scaled by w/h). */
+/** Polygon outline (unit space, scaled by w/h) — geometry lives in document-model. */
 export function polygonPoints(shape: ShapeEntity): Array<{ x: number; y: number }> {
-  const sides = shape.shapeKind === 'star' ? (shape.sides ?? 5) : (shape.sides ?? 6);
-  const points: Array<{ x: number; y: number }> = [];
-  if (shape.shapeKind === 'diamond') {
-    return [
-      { x: 0.5, y: 0 },
-      { x: 1, y: 0.5 },
-      { x: 0.5, y: 1 },
-      { x: 0, y: 0.5 },
-    ];
-  }
-  for (let i = 0; i < sides; i++) {
-    const angle = (i / sides) * 2 * Math.PI - Math.PI / 2;
-    const radius = shape.shapeKind === 'star' && i % 2 === 1 ? (shape.innerRadiusRatio ?? 0.5) / 2 : 0.5;
-    points.push({ x: 0.5 + radius * Math.cos(angle), y: 0.5 + radius * Math.sin(angle) });
-  }
-  return points;
+  return polygonPointsFor(shape);
 }
 
 /** Text options (fonts/direction — BiDi via `direction`, ADR-010). */

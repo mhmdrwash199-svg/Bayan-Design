@@ -1,7 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Minimal least-privilege capability: core defaults only (project.md §7). File/FS access flows through typed commands, not plugin permissions.",
+  "description": "Least-privilege capability: core defaults, native file dialogs, updater check/download/install and relaunch. File I/O flows through typed commands, not a filesystem plugin.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    "dialog:default",
+    "updater:default",
+    "process:default"
+  ]
 }

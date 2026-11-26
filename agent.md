@@ -22,16 +22,17 @@ Your job is to execute the 5-Phase Engineering Plan defined in [project.md](./pr
 
 ---
 
-## 3. Critical User Constraint: NO `.exe` Build / Desktop Launcher Policy
+## 3. Release Packaging Policy (user-approved 2026-11-26)
 
-> [!CAUTION]
-> **DO NOT BUILD THE `.exe` OR INSTALLER NOW.**
-> The user has explicitly instructed:
-> - **NO `.exe`, NSIS, MSI, or release installer packaging** may be built or executed unless and until the **user explicitly requests and approves building the `.exe`**.
-> - Instead, once the Phase 1 App Shell is runnable, create a **Desktop Launcher script** on the user's Windows Desktop (e.g., `%USERPROFILE%\Desktop\Launch Bayan Design.bat` or `.cmd`) that launches the desktop application directly from `d:\Bayan Desgin` in desktop dev/run mode (e.g., `pnpm tauri dev`) so the user can open and test the app on Desktop with a single double-click without compiling an `.exe`.
-> - Phase 5 packaging/installer/signing tasks remain **plan-only / deferred** until explicit user sign-off.
-> - **Clarification:** `pnpm dev` (which wraps `tauri dev`) compiles a *debug* binary under `target/` as a normal by-product. That is allowed. What is forbidden is `tauri build`, bundling (`bundle.active` must stay `false`), installers, signing, or handing out a release `.exe`.
-> - The launcher must run `pnpm dev` (the single canonical script name from project.md §15), `cd` into the project folder first, and show a clear message if Node/pnpm/Rust are missing.
+> [!NOTE]
+> **Windows EXE + NSIS installer + in-app updater are approved scope.**
+> The user explicitly requested the EXE build, installer, and complete update system on 2026-11-26. This supersedes the earlier NO-EXE constraint.
+> - Release builds use **`pnpm release:build`** (runs `pnpm verify` then `pnpm tauri:build`). Never ship a binary that skipped verification.
+> - Bundle target is **NSIS per-user** (`currentUser`, no admin/UAC), with Tauri 2 updater artifacts (the setup `.exe` + `.exe.sig`) and `.bayan` file association.
+> - Updater authenticity comes from **Tauri minisign signatures** (`TAURI_SIGNING_PRIVATE_KEY`), not Authenticode. Unsigned Authenticode may trigger SmartScreen; this is accepted and documented in [docs/RELEASING.md](./docs/RELEASING.md).
+> - The private key lives in `.tauri-keys/` (git-ignored). **Never commit, print, log, or paste the private key or its password.** Back it up; losing it breaks update verification for existing installs.
+> - Update publishing goes to **GitHub Releases** through `.github/workflows/release.yml`. Do not publish a release, change the updater endpoint, or rotate keys without explicit user approval.
+> - `scripts/guard-release.mjs` must pass. It warns while the endpoint still contains `OWNER/REPO`; that warning must be resolved before a real release.
 > - Path conventions: package unit tests are co-located (`foo.test.ts`); where an earlier registry row says `tests/unit/...`, the co-located path takes precedence.
 
 ---
@@ -80,7 +81,7 @@ Your job is to execute the 5-Phase Engineering Plan defined in [project.md](./pr
 ## 7. Prohibited Actions
 
 The Builder Agent MUST NEVER:
-- Build `.exe`, `.msi`, or NSIS installers without explicit user approval.
+- Publish a release, push a version tag, change updater endpoints, or rotate signing keys without explicit user approval. (Building the EXE/installer is approved; see §3.)
 - Use `any` in TypeScript without a documented, narrow justification.
 - Leave empty `catch (e) {}` blocks.
 - Put mock/fake production data in shipping code paths.
@@ -112,7 +113,7 @@ The Builder Agent MUST NEVER:
 | `ERR-001` | Storing Fabric/Konva objects in Document Model or `.bayan` | Tight coupling UI/canvas library to persistence | Map canonical `Entity` <-> Adapter instance in `graphics-engine` | Never import rendering libs inside `document-model` or `file-engine` | `tests/unit/document-model/isolation.test.ts` | `document-model`, `graphics-engine`, `file-engine` |
 | `ERR-002` | Rasterizing vector shapes when applying Artist/Cartoonist style | Using bitmap filters instead of procedural vector perturbation | Re-generate vector stroke/fill paths via Rough.js adapter using deterministic `seed` | Styles are pure render-time transforms; entity geometry stays vector | `tests/unit/graphics-engine/drawing-styles.test.ts` | `graphics-engine`, `document-model` |
 | `ERR-003` | Installing vulnerable `xlsx@0.18.5` from npm | Using outdated npm registry package of SheetJS | Use Rust `calamine` + `rust_xlsxwriter` or verified SheetJS tarball | Audit every dependency source & CVE before `package.json` edit | `tests/integration/file-engine/excel-import.test.ts` | `file-engine`, `src-tauri` |
-| `ERR-004` | Building `.exe` installer prematurely | Running `tauri build` / bundler scripts automatically | Only provide Desktop dev/run launcher until user approves `.exe` | Check Section 3 of `agent.md` before any build script | Manual CI/Script guard check | `apps/desktop`, `src-tauri` |
+| `ERR-004` | **(Superseded 2026-11-26)** Building `.exe` installer prematurely | Running `tauri build` / bundler scripts without approval | Approval was granted; build only through `pnpm release:build` with signing env and a passing `guard-release` | Check §3 and [docs/RELEASING.md](./docs/RELEASING.md) before any release build | `guard-release` + `pnpm verify` | `apps/desktop`, `src-tauri` |
 | `ERR-005` | Disconnected/broken connectors when moving shapes | Storing static `(x,y)` endpoints on `ConnectorEntity` | Store `startBinding` / `endBinding` entity IDs + anchor ports & recompute path | Update bound connectors inside `canvas-controller` transform pipeline | `tests/unit/canvas-controller/connector-binding.test.ts` | `canvas-controller`, `document-model` |
 | `ERR-006` | Empty `catch` blocks hiding file/IPC failures | Swallowing async errors in Tauri `invoke` or parsers | Return typed `AppResult<T, AppError>` and surface toast/log | Lint rule / code review ban on empty `catch` | `tests/unit/file-engine/error-handling.test.ts` | All packages |
 | `ERR-007` | Hardcoded LTR `left`/`right` or hex colors in React | Ignoring `design.md` tokens & logical CSS properties | Use `var(--token)` / Tailwind theme classes & `ps-`/`pe-`/`ms-`/`me-` | Review all UI PRs against `design.md` checklist | `tests/unit/ui-kit/theme-tokens.test.ts` | `ui-kit`, `apps/desktop` |
@@ -148,7 +149,7 @@ The Builder Agent MUST NEVER:
 - [ ] New/changed UI works in Dark + Light and LTR + RTL; keyboard reachable; has `aria-label`/tooltip.
 - [ ] Files ≤ 300 lines, functions ≤ 50 lines; otherwise split.
 - [ ] Package README + recipe updated if a developer-facing workflow changed.
-- [ ] `tauri.conf.json` still has `bundle.active: false`; no exe/installer produced.
+- [ ] Release changes: `pnpm verify` green, `guard-release` OK, version bumped consistently in `tauri.conf.json`, `Cargo.toml`, and `package.json`; signing key supplied via environment only.
 
 ## 11. Coding Conventions (concise, enforceable)
 
@@ -165,7 +166,7 @@ The Builder Agent MUST NEVER:
 
 ## 12. Stop-and-Ask Triggers
 
-Stop and ask the user (do not guess) when: a requirement conflicts between documents; a spike fails its success criterion and the fallback changes scope; a dependency needs a non-allow-listed license; a change would alter `.bayan` schema `MAJOR`; the user-visible design deviates from [design.md](./design.md); anyone asks to build an `.exe`/installer (only proceed on explicit user approval).
+Stop and ask the user (do not guess) when: a requirement conflicts between documents; a spike fails its success criterion and the fallback changes scope; a dependency needs a non-allow-listed license; a change would alter `.bayan` schema `MAJOR`; the user-visible design deviates from [design.md](./design.md); a release would publish to a real GitHub repository, change the updater endpoint, or rotate signing keys without explicit approval.
 
 ## 13. Debugging Protocol
 
@@ -195,6 +196,20 @@ Stop and ask the user (do not guess) when: a requirement conflicts between docum
 | `ERR-020` | Tests pass but only because mocks hide real behaviour | Over-mocking IPC/filesystem | Prefer real in-memory implementations/fakes; integration tests hit real Rust commands | Mock only at true external boundaries | `tests/integration/ipc/*.test.ts` | all |
 | `ERR-021` | Feature added without scope approval | Agent "improves" silently | Only tasks in project.md; extras go to registry/backlog and ask | Stop-and-ask triggers (§12) | n/a (process rule, reviewed in PR checklist) | all |
 | `ERR-022` | Giant god-file / god-store | Convenience growth | Split by feature folder; limits enforced by ESLint | max-lines & complexity rules | lint config test `scripts/check-lint-rules.test.ts` | all |
+| `ERR-023` | Colour targets and chrome stayed small on projector screens | `html` font-size was tied to body text (13px), so every rem-based panel/swatch scaled down with it | Root is 16/18/21.6px per `data-ui-scale`; body keeps `--text-base-size` | Never put body text size on `html`; chrome sizes are rem, content text uses tokens | `apps/e2e/tests/ui-regressions.spec.ts` "interface scale enlarges colour targets..." | `ui-kit` tokens, toolbar, inspector |
+| `ERR-024` | Artist/Cartoonist rounded rectangles rendered square corners | Rough.js adapter used the generic rectangle path and ignored `cornerRadius` | Build the rough drawable from a rounded path and cache it per radius | Style renderer must honour geometry props for every drawing preset | `packages/graphics-engine/src/style-renderer.test.ts` "rough rounded rectangles follow the radius and cache per radius" | `graphics-engine` |
+| `ERR-025` | Language/theme/scale changed by the user were overwritten shortly after startup | Preferences were hydrated inside a React mount effect; a late or repeated backend reply reapplied startup defaults | Load preferences before mounting React and apply them once via `applyBootPreferences`; no hydration effect in `App` | Startup configuration is applied before first paint, never from a mount effect | `apps/desktop/src/app/bootstrap.test.ts`; E2E Arabic persistence assertion | `apps/desktop` bootstrap, app, i18n, stores |
+| `ERR-026` | RTL minimap stayed on the inspector side and overlapped it | Minimap lived inside the canvas, which is forced LTR for coordinates, so `end-3` did not mirror | Portal the minimap to `document.body` so logical `end-*` follows chrome direction | Chrome-aligned overlays must live at the document root, outside forced-LTR canvas | E2E "Arabic chrome mirrors and keeps the minimap clear..." | `minimap`, `canvas-view` |
+| `ERR-027` | One generic inspector card; rectangle radius and text typography could only be changed after drawing | Pre-draw inspection had no per-tool branches and entity builders ignored intended defaults | Tool-specific defaults panels (geometry, typography, colour) feed `drawDefaults` into the entity factories | Any style editable after selection must also be editable before drawing for creation tools | E2E "rectangle radius is set before drawing..."; `apps/desktop/src/stores/doc-store-text.test.ts` | `inspector`, `doc-store`, `doc-store-text-build` |
+| `ERR-028` | Inspector subtitle clipped to "Defaults for the next obj..." | English hint was wider than the card header could fit next to its icon and close button | Shorter i18n copy ("Next object defaults") and a no-overflow regression assertion | New chrome copy must be checked at standard width in both locales | E2E subtitle `scrollWidth` assertion in `ui-regressions.spec.ts` | `i18n/en.json`, `inspector-header` |
+| `ERR-029` | Minimap kept an English accessible name in Arabic UI | Literal `aria-label="Minimap"` instead of a translation lookup | Use the existing `app.view.minimap` key for label and title | Every user-visible or announced label comes from i18n | E2E Arabic minimap lookup by translated name | `minimap`, `i18n` |
+| `ERR-030` | Lockfile shipped `cookie 0.18.2` with RUSTSEC-2026-0594 | Tauri's transitive dependency stayed on the unpatched release | Update the lock entry to patched `0.18.3` and keep the deny gate green | Re-run `cargo deny` after any lockfile/dependency change | `cargo deny check` clean for RUSTSEC-2026-0594 | `src-tauri` dependency lock |
+| `ERR-031` | Opening another project left the store on the previous project's active page | `replaceActiveBundle` replaced `bundle` but never copied `bundle.document.activePageId`; the test reset had the same gap | Adopt the incoming document's `activePageId` on every bundle swap (`loadBundle`, `newProject`, reset) | Any whole-document swap must adopt its own active page and clear selection | `apps/desktop/src/stores/doc-store-pages.test.ts` "bundle swaps keep the active page in sync" | `apps/desktop` doc-store, pages |
+| `ERR-032` | After opening another project, undo/redo could act through a stale engine | `replaceActiveBundle` constructed a NEW `HistoryEngine`, while store actions closed over the instance created with the store | Keep one engine and add `HistoryEngine.load(doc)` that swaps the document and clears both stacks | Never rebind an engine that existing action closures hold; swap state inside it | `packages/history-engine/src/engine.test.ts` "load() swaps documents and clears history on the same instance" | `history-engine`, `apps/desktop` doc-store |
+| `ERR-033` | Pencil, ink, brush and highlighter all left the same plain line | `buildPath` rendered every path tool with one polyline/rough path; the tool choice only changed the icon | Per-tool geometry: sharp pen polyline, deterministic pencil jitter, Catmull-Rom ink, tapered brush ribbon, wide translucent highlighter, each with its own width/opacity | A drawing tool needs a distinct mark, not just a distinct icon; geometry is unit-tested | `packages/graphics-engine/src/path-geometry.test.ts`; E2E "each drawing tool commits a visibly distinct mark" | `graphics-engine`, `apps/desktop` path style |
+| `ERR-034` | Pen could not build a point-to-point path like After Effects | Pen ran through the freehand drag branch, so it only committed sampled drag points | Dedicated pen draft: click adds a vertex, the cursor shows the pending segment, clicking near the first vertex closes, Enter/double-click commits, Escape or a tool switch cancels | Click-based tools own their draft state instead of reusing the drag sampler | E2E "pen connects clicked points..."; pen polyline test in `path-geometry.test.ts` | `apps/desktop` pen draft, `graphics-engine` |
+| `ERR-035` | While drawing there was no stroke-accurate preview, so the mark could differ from the chosen size | Canvas overlays rendered only drag/selection boxes; freehand had no preview path using the tool style | Live preview uses the exact committed style: world width × camera zoom, same opacity, colour and per-tool geometry | An in-progress visual must be generated from the same style source as the committed entity | E2E "pen connects clicked points and its preview matches the committed width" (`data-preview-width`) | `canvas-view` overlays, path style |
+| `ERR-036` | Colour panel showed Background, Stroke and My Colors and was pre-filled on a fresh install | The panel reused fixed CSS swatch rows plus a third section; there was no single user-owned palette | Two sections only (Background, Stroke); each has a + native picker; the saved list in localStorage starts empty, dedupes lowercase hex and survives reloads | User palettes start empty, grow only through an explicit +, and persist per device | E2E "colour panel starts empty and keeps user-added colours" | `toolbar` colour panel, custom colours, i18n |
 
 ## 15. Handoff Report Template (Builder -> User at each milestone)
 
@@ -205,5 +220,5 @@ Acceptance criteria: <criterion -> evidence (test name / screenshot / metric)>
 Not done / deferred: <list with reason>
 Registry updates: <ERR ids>
 Decisions needing user input: <list>
-Run it: double-click Desktop Launcher (no .exe built)
+Run it: install the NSIS build from `pnpm release:build`, or `pnpm dev` for development
 ```

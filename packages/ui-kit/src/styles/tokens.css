@@ -32,28 +32,28 @@
   --status-danger: #D15B5B;
   --status-info: #7C92A6;
 
-  /* ---- Typography scale (design.md §3) ---- */
+  /* ---- Typography scale (design.md §3 — rem so presentation scaling applies) ---- */
   --font-ui: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   --font-ui-arabic: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', monospace;
-  --text-xs-size: 11px;
-  --text-xs-line: 16px;
-  --text-sm-size: 12px;
-  --text-sm-line: 16px;
-  --text-base-size: 13px;
-  --text-base-line: 18px;
-  --text-md-size: 14px;
-  --text-md-line: 20px;
-  --text-lg-size: 16px;
-  --text-lg-line: 24px;
+  --text-xs-size: 0.6875rem;
+  --text-xs-line: 1rem;
+  --text-sm-size: 0.75rem;
+  --text-sm-line: 1rem;
+  --text-base-size: 0.8125rem;
+  --text-base-line: 1.125rem;
+  --text-md-size: 0.875rem;
+  --text-md-line: 1.25rem;
+  --text-lg-size: 1rem;
+  --text-lg-line: 1.5rem;
 
-  /* ---- Radius hierarchy (design.md §5) ---- */
-  --radius-cta: 12px;
-  --radius-tool: 10px;
+  /* ---- Radius hierarchy (design.md §5 — elevated Excalidraw roundness) ---- */
+  --radius-cta: 16px;
+  --radius-tool: 12px;
   --radius-round: 9999px;
-  --radius-panel: 12px;
-  --radius-menu: 10px;
-  --radius-input: 8px;
+  --radius-panel: 18px;
+  --radius-menu: 14px;
+  --radius-input: 10px;
   --radius-pill: 9999px;
 
   /* ---- Elevation (design.md §5, dark) ---- */
@@ -79,11 +79,18 @@
   --z-toasts: 60;
   --z-tooltips: 70;
 
-  /* ---- Layout dimensions (design.md §8.2) ---- */
-  --panel-inspector-width: 280px;
-  --panel-layers-width: 260px;
-  --statusbar-height: 28px;
-  --toolbutton-size: 36px;
+  /* ---- Layout dimensions (design.md §8.2 — rem units scale with the UI size) ---- */
+  --panel-inspector-width: clamp(15.5rem, 13vw, 21.25rem);
+  --panel-layers-width: clamp(17.5rem, 15vw, 23.75rem);
+  --panel-colors-width: 20rem;
+  --statusbar-height: 2.25rem;
+  --toolbutton-size: clamp(2.75rem, 2.6vw, 3.5rem);
+
+  /* ---- Touch/color targets (classroom screens: larger than the old 20px) ---- */
+  --swatch-size: 1.875rem;
+  --swatch-quick-size: 1.75rem;
+  --control-height: 2.125rem;
+  --ui-scale: 1;
 
   /* ---- Focus (design.md §5) ---- */
   --focus-ring-width: 2px;
@@ -102,12 +109,23 @@
   --swatch-stroke-4: #56B6C2;
   --swatch-stroke-5: #61AFEF;
   --swatch-stroke-6: #98C379;
+  --swatch-stroke-7: #C678DD;
+  --swatch-stroke-8: #E5C07B;
+  --swatch-stroke-9: #DE8F6E;
+  --swatch-stroke-10: #7F9CF5;
+  --swatch-stroke-11: #4EC9B0;
+  --swatch-stroke-12: #A0A8B0;
 
   --swatch-fill-1: #3A2E24;
   --swatch-fill-2: #3A2528;
   --swatch-fill-3: #1E3236;
   --swatch-fill-4: #223326;
   --swatch-fill-5: #363022;
+  --swatch-fill-6: #2C2540;
+  --swatch-fill-7: #3B3322;
+  --swatch-fill-8: #34222B;
+  --swatch-fill-9: #1F2C3A;
+  --swatch-fill-10: #2A3132;
 }
 
 /* ---- Light theme overrides (design.md §2.3) ---- */
@@ -145,12 +163,44 @@
   --swatch-stroke-4: #1F8A70;
   --swatch-stroke-5: #1D6FA5;
   --swatch-stroke-6: #D97706;
+  --swatch-stroke-7: #7C3AED;
+  --swatch-stroke-8: #B45309;
+  --swatch-stroke-9: #0F766E;
+  --swatch-stroke-10: #BE185D;
+  --swatch-stroke-11: #4B5563;
+  --swatch-stroke-12: #A16207;
 
   --swatch-fill-1: #FCE7C8;
   --swatch-fill-2: #FAD4D8;
   --swatch-fill-3: #D0EDF5;
   --swatch-fill-4: #D4F0DC;
   --swatch-fill-5: #FEF3C7;
+  --swatch-fill-6: #EDE9FE;
+  --swatch-fill-7: #FDE68A;
+  --swatch-fill-8: #FCE7F3;
+  --swatch-fill-9: #E0F2FE;
+  --swatch-fill-10: #E5E7EB;
+}
+
+/**
+ * Interface size preference (Settings > Interface size). Scaling the root font
+ * size enlarges every rem-based chrome element at once; the px layout tokens
+ * above are rem-based too, so panels and color targets grow together. The
+ * canvas world itself is untouched (its coordinates are pixel-based).
+ */
+html {
+  /* Baseline rem unit used by the chrome tokens (1rem = 16px at 100%). */
+  font-size: 16px;
+}
+
+html[data-ui-scale='large'] {
+  font-size: 18px;
+  --ui-scale: 1.125;
+}
+
+html[data-ui-scale='presentation'] {
+  font-size: 21.6px;
+  --ui-scale: 1.35;
 }
 
 /* ---- Base element defaults (fonts, focus ring, motion) ---- */
@@ -170,10 +220,15 @@ body {
   background: var(--bg-app);
   color: var(--text-primary);
   font-family: var(--font-ui);
-  font-size: var(--text-base-size);
   line-height: var(--text-base-line);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+}
+
+/* Body copy stays at the compact 13px scale; the html rem unit above drives
+   layout tokens (panels, swatches, controls) and the interface-size setting. */
+body {
+  font-size: var(--text-base-size);
 }
 
 /* Numeric/coordinate fields always render LTR digits (design.md §14) */

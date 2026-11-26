@@ -34,6 +34,11 @@ Thumbs.db
 .env
 .env.local
 
+# Updater signing keys — NEVER commit the private key
+.tauri-keys/
+*.key
+*.key.pub
+
 # Autoresearch / agent scratch
 .auto/
 .v2c/

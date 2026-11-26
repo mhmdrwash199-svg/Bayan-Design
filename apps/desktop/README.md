@@ -18,15 +18,17 @@ design.md §8.2), feature folders, services, stores, i18n.
   (ERR-012), sha256, SQLite preferences store. No Tauri dependency; commands
   here are thin delegates (agent.md §11).
 - `src/lib.rs` — Tauri builder + commands (`app_info`, `get/set_preference`,
-  `get_all_preferences`, `preferences_db_path`).
-- `tauri.conf.json` — **`bundle.active: false`** (NO exe/installer — agent.md §3,
-  guard script `scripts/guard-no-exe.mjs`). Minimal capabilities (`core:default`).
+  `get_all_preferences`, `preferences_db_path`, file/Excel/autosave commands,
+  `startup_project_path` for `.bayan` file associations).
+- `tauri.conf.json` — NSIS per-user bundle, `.bayan` association, updater
+  plugin with Tauri minisign signatures (agent.md §3,
+  `scripts/guard-release.mjs`).
 
 ## Run
-- `pnpm dev` (root) → `tauri dev` (compiles a debug binary under `target/` —
-  allowed byproduct; NOT `tauri build`).
-- `pnpm dev:web` → Vite only (plain browser; services degrade gracefully).
-- Double-click `Launch Bayan Design.bat` on the Desktop.
+- `pnpm dev` (root) → `tauri dev` (debug binary under `target/`).
+- `pnpm dev:web` → Vite only (plain browser; native services degrade gracefully).
+- `pnpm release:build` → verified NSIS installer + updater artifacts.
+- Release procedure and GitHub secrets: [docs/RELEASING.md](../../docs/RELEASING.md).
 
 ## How to test
 `pnpm exec vitest run --project jsdom apps/desktop`. CommandRegistry integrity

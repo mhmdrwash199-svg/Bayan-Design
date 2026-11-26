@@ -50,6 +50,16 @@ export const ShapeKindSchema = z.enum([
   'diamond',
   'line',
   'custom',
+  'parallelogram',
+  'trapezoid',
+  'cross',
+  'chevron',
+  'block-arrow',
+  'speech-bubble',
+  // Diagram shapes for flowcharts, planning and teaching boards.
+  'document',
+  'database',
+  'cloud',
 ]);
 
 export const ShapeEntitySchema = BaseCanvasEntitySchema.extend({
@@ -152,6 +162,8 @@ export const ConnectorKindSchema = z.enum([
   'orthogonal',
   'flowchart',
   'relationship',
+  // One trunk that forks into two arrow heads (teaching diagrams).
+  'branch',
 ]);
 
 export const ConnectorEntitySchema = BaseCanvasEntitySchema.extend({

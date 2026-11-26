@@ -40,7 +40,7 @@ export function CommandPalette() {
         <DialogPrimitive.Overlay className="fixed inset-0 z-[var(--z-dialogs)] bg-black/40" />
         <DialogPrimitive.Content
           aria-label={t('app.palette.placeholder')}
-          className="fixed inset-inline-start-1/2 top-[15%] z-[var(--z-dialogs)] w-[560px] -translate-x-1/2 rounded-[var(--radius-panel)] border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2 shadow-[var(--shadow-panel)] rtl:translate-x-1/2"
+          className="fixed left-1/2 top-[15%] z-[var(--z-dialogs)] w-[min(620px,calc(100vw-32px))] -translate-x-1/2 rounded-[var(--radius-panel)] border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2 shadow-[var(--shadow-panel)]"
           onKeyDown={(e) => {
             if (e.key === 'Enter') runFirst();
           }}

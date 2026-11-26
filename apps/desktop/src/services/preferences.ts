@@ -10,11 +10,15 @@ import type { Theme } from '@bayan/ui-kit';
 import type { Locale } from '../i18n/i18n';
 import { logger } from './logger';
 
+/** Interface size preference: large classroom/projector screens need bigger targets. */
+export type UiScale = 'normal' | 'large' | 'presentation';
+
 /** Preference payload the shell loads at startup (entity.md §11). */
 export interface PreferencesSnapshot {
   theme: Theme;
   locale: Locale;
   toolbarDock: 'top' | 'bottom';
+  uiScale: UiScale;
 }
 
 /** True when running inside the Tauri WebView (vs plain browser dev). */
@@ -67,16 +71,20 @@ export function getAppInfo(): Promise<AppResult<AppInfoPayload>> {
  * Values are validated before use; anything invalid falls back to the default
  * rather than crashing the shell (entity.md §9 — validate on every load).
  */
+function oneOf<T extends string>(value: unknown, choices: readonly T[], fallback: T): T {
+  return choices.includes(value as T) ? (value as T) : fallback;
+}
+
 export async function loadPreferences(): Promise<PreferencesSnapshot> {
-  const snapshot: PreferencesSnapshot = { theme: 'dark', locale: 'en', toolbarDock: 'top' };
   const all = await call<Record<string, unknown>>('get_all_preferences');
-  if (all.ok) {
-    const v = all.value;
-    if (v['theme'] === 'light' || v['theme'] === 'dark') snapshot.theme = v['theme'];
-    if (v['locale'] === 'ar' || v['locale'] === 'en') snapshot.locale = v['locale'];
-    if (v['toolbarDock'] === 'bottom' || v['toolbarDock'] === 'top') snapshot.toolbarDock = v['toolbarDock'];
-  }
-  return snapshot;
+  if (!all.ok) return { theme: 'dark', locale: 'ar', toolbarDock: 'top', uiScale: 'normal' };
+  const v = all.value;
+  return {
+    theme: oneOf(v['theme'], ['light', 'dark'] as const, 'dark'),
+    locale: oneOf(v['locale'], ['ar', 'en'] as const, 'ar'),
+    toolbarDock: oneOf(v['toolbarDock'], ['bottom', 'top'] as const, 'top'),
+    uiScale: oneOf(v['uiScale'], ['normal', 'large', 'presentation'] as const, 'normal'),
+  };
 }
 
 /** Fire-and-forget preference write that logs failures instead of surfacing toasts. */

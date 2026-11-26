@@ -14,6 +14,8 @@ import type { AnyCanvasEntity, ConnectorEntity, DocumentBundle, IdTimeDeps } fro
 import { computeRenderDiff } from '@bayan/graphics-engine';
 import type { RenderDiff } from '@bayan/graphics-engine';
 import type { DocState } from './doc-state';
+import { PATH_NAMES, PATH_SMOOTHING, pathStyleFor } from './path-style';
+import type { PathDrawStyle } from './path-style';
 
 export type StoreSet = (partial: Partial<DocState> | ((state: DocState) => Partial<DocState>)) => void;
 export interface StoreApi {
@@ -38,6 +40,7 @@ export function commitTransition(
   const diff: RenderDiff = computeRenderDiff(prevBundle.pages[pageId]?.entities ?? {}, next.pages[pageId]?.entities ?? {});
   api.set((state) => ({
     bundle: next,
+    activePageId: next.document.activePageId,
     revision: state.revision + 1,
     lastDiff: diff,
     validationIssues: validation.ok ? 0 : validation.issues.length,
@@ -97,7 +100,21 @@ export function actionMoveEntity(
   const entity = bundle.pages[activePageId]?.entities[id];
   if (!entity) return;
   const prev = engine.document;
-  const moved = { ...entity, transform: { ...entity.transform, x: to.x, y: to.y } };
+  // Arrows are lines: moving one translates both endpoints and detaches any
+  // edge binding (the user is deliberately placing the arrow by hand).
+  const dx = to.x - entity.transform.x;
+  const dy = to.y - entity.transform.y;
+  const moved: AnyCanvasEntity =
+    entity.type === 'connector'
+      ? {
+          ...entity,
+          startPoint: { ...entity.startPoint, x: entity.startPoint.x + dx, y: entity.startPoint.y + dy },
+          endPoint: { ...entity.endPoint, x: entity.endPoint.x + dx, y: entity.endPoint.y + dy },
+          startBinding: null,
+          endBinding: null,
+          transform: { ...entity.transform, x: to.x, y: to.y },
+        }
+      : { ...entity, transform: { ...entity.transform, x: to.x, y: to.y } };
   // ERR-005: bound connectors reroute within the SAME command (one undo entry).
   engine.execute(moveWithRerouteCommand(activePageId, id, entity, moved, mergeKey, historyDeps));
   commitTransition(api, engine, prev, activePageId);
@@ -109,6 +126,8 @@ export function actionCreatePath(
   engine: HistoryEngine,
   points: Array<{ x: number; y: number }>,
   tool: 'pen' | 'pencil' | 'freehand' | 'brush' | 'highlighter',
+  defaults: PathDrawStyle = { strokeColor: '', strokeWidth: 2, opacity: 1 },
+  closed = false,
 ): EntityId | null {
   const { bundle, activePageId } = api.get();
   const page = bundle.pages[activePageId];
@@ -121,11 +140,12 @@ export function actionCreatePath(
   const base = newEntityBase(layerId, bundle.document.defaultDrawingStyle, Date.now() % 2147483647, idDeps);
   const entity = PathEntitySchema.parse({
     ...base,
-    name: tool === 'brush' || tool === 'highlighter' ? 'Stroke' : 'Path',
+    name: PATH_NAMES[tool],
     type: 'path',
     tool,
-    closed: false,
-    smoothing: tool === 'brush' ? 0.6 : 0.2,
+    closed,
+    smoothing: PATH_SMOOTHING[tool],
+    style: pathStyleFor(base.style, tool, defaults),
     points: points.map((p) => ({ x: p.x, y: p.y, cornerMode: 'auto' as const })),
     // path points are absolute world coords; transform carries the bbox identity
     transform: { ...defaultTransform(), x: minX, y: minY, width: Math.max(1, Math.max(...xs) - minX), height: Math.max(1, Math.max(...ys) - minY) },
@@ -133,8 +153,18 @@ export function actionCreatePath(
   const prev = engine.document;
   engine.execute(addEntitiesCommand([entity], activePageId, { now: () => Date.now() }));
   commitTransition(api, engine, prev, activePageId);
-  api.set({ selectedIds: [entity.id] });
+  // Drawing is a marking gesture: a finished stroke never leaves a selection box.
+  api.set({ selectedIds: [] });
   return entity.id;
+}
+
+/** Rename the open project (project metadata is not a history step). */
+export function actionRenameProject(api: StoreApi, name: string): void {
+  const { bundle, revision } = api.get();
+  api.set({
+    bundle: { ...bundle, project: { ...bundle.project, name, updatedAt: new Date().toISOString() } },
+    revision: revision + 1,
+  });
 }
 
 /** Eraser (P3.4): delete the topmost entity under the world point. */
@@ -183,13 +213,38 @@ export function actionSetDrawingStyle(
 export function actionUndo(api: StoreApi, engine: HistoryEngine): void {
   const undone = engine.undo();
   if (undone) {
-    api.set((state) => ({ bundle: undone, revision: state.revision + 1, selectedIds: [], validationIssues: 0 }));
+    // Undo may cross a page add/delete/switch, so mirror the document's page.
+    api.set((state) => ({
+      bundle: undone,
+      activePageId: undone.document.activePageId,
+      revision: state.revision + 1,
+      selectedIds: [],
+      validationIssues: 0,
+    }));
   }
 }
 
 export function actionRedo(api: StoreApi, engine: HistoryEngine): void {
   const redone = engine.redo();
-  if (redone) api.set((state) => ({ bundle: redone, revision: state.revision + 1 }));
+  if (redone) {
+    api.set((state) => ({
+      bundle: redone,
+      activePageId: redone.document.activePageId,
+      revision: state.revision + 1,
+    }));
+  }
+}
+
+/** Geometry fields a move must carry (connectors also own their endpoints). */
+function geometryPatch(entity: AnyCanvasEntity): Partial<AnyCanvasEntity> {
+  if (entity.type !== 'connector') return { transform: entity.transform };
+  return {
+    transform: entity.transform,
+    startPoint: entity.startPoint,
+    endPoint: entity.endPoint,
+    startBinding: entity.startBinding,
+    endBinding: entity.endBinding,
+  };
 }
 
 /** Composite move: entity transform + bound-connector reroute in ONE command. */
@@ -219,13 +274,13 @@ function moveWithRerouteCommand(
     timestamp: now(),
     mergeKey,
     apply: (doc) => {
-      let next = updateEntity(doc, pageId, entityId, { transform: after.transform });
+      let next = updateEntity(doc, pageId, entityId, geometryPatch(after));
       const { connectors } = rerouteFor(next);
       for (const c of connectors) next = updateEntity(next, pageId, c.id, { startPoint: c.startPoint, endPoint: c.endPoint });
       return next;
     },
     revert: (doc) => {
-      let next = updateEntity(doc, pageId, entityId, { transform: before.transform });
+      let next = updateEntity(doc, pageId, entityId, geometryPatch(before));
       const { original } = rerouteFor(doc);
       // restore the pre-move connector entities wholesale (endpoints included)
       for (const c of original) next = updateEntity(next, pageId, c.id, c);

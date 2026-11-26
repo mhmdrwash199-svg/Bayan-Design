@@ -4,6 +4,7 @@
  */
 import { PDFDocument, rgb } from 'pdf-lib';
 import type { PDFPage, RGB } from 'pdf-lib';
+import { isPolygonalShape, polygonPointsFor } from '@bayan/document-model';
 import type { AnyCanvasEntity, PageEntity, ShapeEntity } from '@bayan/document-model';
 
 const DEFAULT_WIDTH = 1280;
@@ -73,11 +74,42 @@ function drawShapeOnPdf(pdfPage: PDFPage, entity: ShapeEntity, origin: PdfOrigin
     });
     return;
   }
+  if (isPolygonalShape(entity.shapeKind)) {
+    drawPolygonOnPdf(pdfPage, entity, origin, borderColor, fillColor, borderWidth);
+    return;
+  }
   pdfPage.drawRectangle({
     x,
     y: yTop - t.height,
     width: Math.max(1, t.width),
     height: Math.max(1, t.height),
+    color: fillColor,
+    borderColor,
+    borderWidth,
+    opacity: entity.style.opacity,
+  });
+}
+
+/** Draw an explicit polygon outline (new shape kinds) as one closed vector path. */
+function drawPolygonOnPdf(
+  pdfPage: PDFPage,
+  entity: ShapeEntity,
+  origin: PdfOrigin,
+  borderColor: RGB,
+  fillColor: RGB | undefined,
+  borderWidth: number,
+): void {
+  const t = entity.transform;
+  const points = polygonPointsFor(entity).map((pt) => ({
+    x: t.x - origin.minX + pt.x * t.width,
+    y: origin.height - (t.y - origin.minY) - pt.y * t.height,
+  }));
+  const [first, ...rest] = points;
+  if (!first) return;
+  const d = `M ${first.x} ${first.y} ${rest.map((pt) => `L ${pt.x} ${pt.y}`).join(' ')} Z`;
+  pdfPage.drawSvgPath(d, {
+    x: 0,
+    y: 0,
     color: fillColor,
     borderColor,
     borderWidth,
@@ -165,5 +197,31 @@ export async function exportPdf(page: PageEntity): Promise<Uint8Array> {
   for (const entity of entities) {
     drawEntityOnPdf(pdfPage, entity, { minX: bounds.minX, minY: bounds.minY, height: bounds.height });
   }
+  return doc.save();
+}
+
+/** Maximum PDF page dimension in points (Adobe's implementation limit is 14,400). */
+const MAX_PDF_POINTS = 14_400;
+const CSS_DPI = 96;
+const PDF_DPI = 72;
+
+/**
+ * Wrap a rendered page bitmap in a PDF page. This is the default desktop PDF
+ * path because it preserves Arabic shaping, Rough.js styles, tables and images
+ * exactly as rendered, which vector text with pdf-lib's standard fonts cannot.
+ */
+export async function exportPdfFromBitmap(
+  png: Uint8Array,
+  pixelWidth: number,
+  pixelHeight: number,
+): Promise<Uint8Array> {
+  if (pixelWidth <= 0 || pixelHeight <= 0) throw new Error('PDF export needs a rendered page bitmap');
+  const scale = PDF_DPI / CSS_DPI;
+  const pageWidth = Math.min(MAX_PDF_POINTS, pixelWidth * scale);
+  const pageHeight = Math.min(MAX_PDF_POINTS, pixelHeight * scale);
+  const doc = await PDFDocument.create();
+  const image = await doc.embedPng(png);
+  const pdfPage = doc.addPage([pageWidth, pageHeight]);
+  pdfPage.drawImage(image, { x: 0, y: 0, width: pageWidth, height: pageHeight });
   return doc.save();
 }

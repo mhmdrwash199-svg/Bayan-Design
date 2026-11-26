@@ -1,54 +1,37 @@
 /**
- * Excalidraw-style Floating Properties Card body:
- * Stroke · Background · Fill style · Stroke width · Stroke style ·
- * Drawing Style (Architect/Artist/Cartoonist) · Edges · Opacity · Layers · Actions.
+ * Excalidraw-style Floating Properties Card body. Renders only the controls
+ * that actually affect the current selection: typography for text, arrows for
+ * connectors, fill/edges for shapes, and colors/opacity for everything.
  */
-import { useTranslation } from 'react-i18next';
-import {
-  Minus,
-  MoreHorizontal,
-  Square,
-  SquareRoundCorner,
-  Ruler,
-  PenTool,
-  Sparkles,
-  ArrowDownToLine,
-  ArrowDown,
-  ArrowUp,
-  ArrowUpToLine,
-  Copy,
-  Group,
-  Trash2,
-  Grid2X2,
-  Hash,
-  Box,
-} from '@bayan/ui-kit';
-import type { AnyCanvasEntity } from '@bayan/document-model';
+import type { AnyCanvasEntity, ShapeEntity } from '@bayan/document-model';
 import { useDocStore } from '../../stores/doc-store';
+import { useUiStore } from '../../stores/ui-store';
+import { TOOL_DEFINITIONS } from '../toolbar/tool-definitions';
 import type { ActiveDrawDefaults } from '../../stores/doc-store-shapes';
-import { STROKE_SWATCH_VARS, FILL_SWATCH_VARS, PropSection, SwatchRow, OptionButton } from './inspector-swatches';
+import { dashToStrokeStyle } from './inspector-style-controls';
+import { TextInspectorPanel, TextDefaultsPanel } from './inspector-text-controls';
+import { ConnectorInspectorPanel } from './inspector-connector-controls';
+import { ShapeInspectorPanel } from './inspector-shape-controls';
+import { MediaInspectorPanel } from './inspector-media-controls';
+import type { InspectorValues } from './inspector-shape-controls';
 
-function dashToStrokeStyle(dash: number[] | undefined): 'solid' | 'dashed' | 'dotted' {
-  if (!dash) return 'solid';
-  return dash[0] === 2 ? 'dotted' : 'dashed';
+/** Entities whose look is fixed by their source (image/PDF/table/frame/group). */
+const MEDIA_TYPES = new Set(['image', 'pdf-page', 'spreadsheet', 'table', 'frame', 'group']);
+
+const DRAWING_TOOL_IDS = new Set(TOOL_DEFINITIONS.filter((tool) => tool.group === 'drawing').map((tool) => tool.id));
+const TEXT_TOOL_IDS = new Set(TOOL_DEFINITIONS.filter((tool) => tool.group === 'text').map((tool) => tool.id));
+
+function isConnectorTool(tool: string): boolean {
+  return tool.startsWith('arrow') || tool.startsWith('connector');
 }
 
-function resolveEntityValues(entity: AnyCanvasEntity, defaults: ActiveDrawDefaults) {
-  const edges: 'sharp' | 'rounded' = entity.type === 'shape' && entity.shapeKind === 'rounded-rect' ? 'rounded' : 'sharp';
-  return {
-    stroke: entity.style.stroke?.color ?? null,
-    fill: entity.style.fill?.kind === 'solid' ? entity.style.fill.color : null,
-    width: entity.style.stroke?.width ?? defaults.strokeWidth,
-    opacity: Math.round(entity.style.opacity * 100),
-    preset: entity.drawingStyle.preset,
-    fillStyle: entity.drawingStyle.fillStyle,
-    strokeStyle: dashToStrokeStyle(entity.style.stroke?.dashArray),
-    edges,
-  };
+function edgesFor(entity: AnyCanvasEntity): 'sharp' | 'rounded' {
+  if (entity.type !== 'shape') return 'sharp';
+  if (entity.shapeKind === 'rounded-rect') return 'rounded';
+  return (entity.cornerRadius ?? 0) > 0 ? 'rounded' : 'sharp';
 }
 
-function resolveInspectorValues(entity: AnyCanvasEntity | undefined, defaults: ActiveDrawDefaults) {
-  if (entity) return resolveEntityValues(entity, defaults);
+function defaultsValues(defaults: ActiveDrawDefaults): InspectorValues {
   return {
     stroke: defaults.strokeColor || null,
     fill: defaults.fillColor,
@@ -58,208 +41,84 @@ function resolveInspectorValues(entity: AnyCanvasEntity | undefined, defaults: A
     fillStyle: defaults.fillStyle,
     strokeStyle: defaults.strokeStyle,
     edges: defaults.edges,
+    cornerRadius: defaults.cornerRadius,
+    sides: defaults.shapeSides,
+    starDepth: Math.round(defaults.starInnerRadius * 100),
   };
 }
 
+function fillColorOf(entity: AnyCanvasEntity): string | null {
+  const fill = entity.style.fill;
+  if (fill?.kind !== 'solid') return null;
+  return fill.color;
+}
+
+/** Read a geometry value from a shape, or the fallback for other entity types. */
+function shapeValue<T>(entity: AnyCanvasEntity, pick: (shape: ShapeEntity) => T, fallback: T): T {
+  return entity.type === 'shape' ? pick(entity) : fallback;
+}
+
+function entityValues(entity: AnyCanvasEntity, defaults: ActiveDrawDefaults): InspectorValues {
+  return {
+    stroke: entity.style.stroke?.color ?? null,
+    fill: fillColorOf(entity),
+    width: entity.style.stroke?.width ?? defaults.strokeWidth,
+    opacity: Math.round(entity.style.opacity * 100),
+    preset: entity.drawingStyle.preset,
+    fillStyle: entity.drawingStyle.fillStyle,
+    strokeStyle: dashToStrokeStyle(entity.style.stroke?.dashArray),
+    edges: edgesFor(entity),
+    cornerRadius: shapeValue(entity, (shape) => shape.cornerRadius ?? 0, 0),
+    sides: shapeValue(entity, (shape) => shape.sides ?? 6, 6),
+    starDepth: shapeValue(entity, (shape) => Math.round((shape.innerRadiusRatio ?? 0.5) * 100), 50),
+  };
+}
+
+function resolveInspectorValues(entity: AnyCanvasEntity | undefined, defaults: ActiveDrawDefaults): InspectorValues {
+  if (!entity) return defaultsValues(defaults);
+  return entityValues(entity, defaults);
+}
+
+/** Freehand strokes and connector/freehand tools have no fill to edit. */
+function isStrokeOnly(entity: AnyCanvasEntity | undefined, activeTool: string): boolean {
+  if (entity) return entity.type === 'path';
+  return DRAWING_TOOL_IDS.has(activeTool) || isConnectorTool(activeTool);
+}
+
+function InspectorFor({
+  entity,
+  vals,
+  activeTool,
+}: {
+  entity: AnyCanvasEntity | undefined;
+  vals: InspectorValues;
+  activeTool: string;
+}) {
+  if (entity?.type === 'text') return <TextInspectorPanel entity={entity} opacity={vals.opacity} />;
+  if (entity?.type === 'connector') {
+    return (
+      <ConnectorInspectorPanel
+        entity={entity}
+        opacity={vals.opacity}
+        stroke={vals.stroke}
+        activeWidth={vals.width}
+        activeStrokeStyle={vals.strokeStyle}
+      />
+    );
+  }
+  if (entity && MEDIA_TYPES.has(entity.type)) return <MediaInspectorPanel opacity={vals.opacity} />;
+  if (!entity && TEXT_TOOL_IDS.has(activeTool)) return <TextDefaultsPanel tool={activeTool} />;
+  const variant = isStrokeOnly(entity, activeTool) ? 'drawing' : 'shape';
+  return <ShapeInspectorPanel entity={entity} vals={vals} activeTool={activeTool} variant={variant} />;
+}
+
 export function InspectorBody() {
-  const { t } = useTranslation();
   const selectedIds = useDocStore((s) => s.selectedIds);
   const page = useDocStore((s) => s.bundle.pages[s.activePageId]);
   const drawDefaults = useDocStore((s) => s.drawDefaults);
-  const updateSelectedStyle = useDocStore((s) => s.updateSelectedStyle);
-  const updateExtendedStyle = useDocStore((s) => s.updateExtendedStyle);
+  const activeTool = useUiStore((s) => s.activeTool);
   const firstId = selectedIds[0];
   const entity = firstId && page ? page.entities[firstId] : undefined;
   const vals = resolveInspectorValues(entity, drawDefaults);
-
-  return (
-    <div className="flex flex-col gap-3">
-      <ColorSections stroke={vals.stroke} fill={vals.fill} onStroke={(c) => updateSelectedStyle({ strokeColor: c })} onFill={(c) => updateSelectedStyle({ fillColor: c })} />
-      <FillStyleControl activeFillStyle={vals.fillStyle} onPick={(fillStyle) => updateExtendedStyle({ fillStyle })} />
-      <StrokeControls activeWidth={vals.width} activeStrokeStyle={vals.strokeStyle} onWidth={(w) => updateSelectedStyle({ strokeWidth: w })} onStyle={(s) => updateExtendedStyle({ strokeStyle: s })} />
-      <StyleAndEdgesControls activePreset={vals.preset} activeEdges={vals.edges} onPreset={(p) => updateExtendedStyle({ drawingPreset: p })} onEdges={(e) => updateExtendedStyle({ edges: e })} />
-      <PropSection label={`${t('app.inspector.opacity')} (${vals.opacity}%)`}>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={5}
-          value={vals.opacity}
-          aria-label={t('app.inspector.opacity')}
-          onChange={(e) => updateSelectedStyle({ opacity: Number(e.target.value) / 100 })}
-          className="h-1.5 w-full cursor-pointer accent-[var(--accent-primary)]"
-        />
-      </PropSection>
-      {selectedIds.length > 0 ? <SelectionFooterControls /> : null}
-    </div>
-  );
-}
-
-function ColorSections({
-  stroke,
-  fill,
-  onStroke,
-  onFill,
-}: {
-  stroke: string | null;
-  fill: string | null;
-  onStroke: (c: string) => void;
-  onFill: (c: string | null) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <PropSection label={t('app.inspector.stroke')}>
-        <SwatchRow label={t('app.inspector.stroke')} vars={STROKE_SWATCH_VARS} activeColor={stroke} onPick={(c) => { if (c) onStroke(c); }} />
-      </PropSection>
-      <PropSection label={t('app.inspector.fill')}>
-        <SwatchRow label={t('app.inspector.fill')} vars={FILL_SWATCH_VARS} activeColor={fill} allowTransparent onPick={onFill} />
-      </PropSection>
-    </>
-  );
-}
-
-function FillStyleControl({ activeFillStyle, onPick }: { activeFillStyle: string; onPick: (s: 'solid' | 'hachure' | 'cross-hatch') => void }) {
-  const { t } = useTranslation();
-  return (
-    <PropSection label={t('app.inspector.fillStyle')}>
-      <div className="flex gap-1.5">
-        <OptionButton label={t('app.inspector.hachure')} active={activeFillStyle === 'hachure'} onClick={() => onPick('hachure')}>
-          <Hash size={14} strokeWidth={1.75} aria-hidden />
-        </OptionButton>
-        <OptionButton label={t('app.inspector.crossHatch')} active={activeFillStyle === 'cross-hatch'} onClick={() => onPick('cross-hatch')}>
-          <Grid2X2 size={14} strokeWidth={1.75} aria-hidden />
-        </OptionButton>
-        <OptionButton label={t('app.inspector.solid')} active={activeFillStyle === 'solid'} onClick={() => onPick('solid')}>
-          <Box size={14} strokeWidth={1.75} aria-hidden />
-        </OptionButton>
-      </div>
-    </PropSection>
-  );
-}
-
-function StrokeControls({
-  activeWidth,
-  activeStrokeStyle,
-  onWidth,
-  onStyle,
-}: {
-  activeWidth: number;
-  activeStrokeStyle: 'solid' | 'dashed' | 'dotted';
-  onWidth: (w: number) => void;
-  onStyle: (s: 'solid' | 'dashed' | 'dotted') => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <PropSection label={t('app.inspector.strokeWidth')}>
-        <div className="flex gap-1.5">
-          <OptionButton label={`${t('app.inspector.strokeWidth')} 1`} active={activeWidth <= 1.5} onClick={() => onWidth(1)}>
-            <Minus size={14} strokeWidth={1.25} aria-hidden />
-          </OptionButton>
-          <OptionButton label={`${t('app.inspector.strokeWidth')} 2.5`} active={activeWidth > 1.5 && activeWidth <= 3.5} onClick={() => onWidth(2.5)}>
-            <Minus size={14} strokeWidth={2.25} aria-hidden />
-          </OptionButton>
-          <OptionButton label={`${t('app.inspector.strokeWidth')} 4.5`} active={activeWidth > 3.5} onClick={() => onWidth(4.5)}>
-            <Minus size={14} strokeWidth={3.25} aria-hidden />
-          </OptionButton>
-        </div>
-      </PropSection>
-      <PropSection label={t('app.inspector.strokeStyle')}>
-        <div className="flex gap-1.5">
-          <OptionButton label={t('app.inspector.solid')} active={activeStrokeStyle === 'solid'} onClick={() => onStyle('solid')}>
-            <Minus size={14} strokeWidth={1.75} aria-hidden />
-          </OptionButton>
-          <OptionButton label={t('app.inspector.dashed')} active={activeStrokeStyle === 'dashed'} onClick={() => onStyle('dashed')}>
-            <MoreHorizontal size={14} strokeWidth={2} aria-hidden />
-          </OptionButton>
-          <OptionButton label={t('app.inspector.dotted')} active={activeStrokeStyle === 'dotted'} onClick={() => onStyle('dotted')}>
-            <MoreHorizontal size={14} strokeWidth={1.25} aria-hidden />
-          </OptionButton>
-        </div>
-      </PropSection>
-    </>
-  );
-}
-
-function StyleAndEdgesControls({
-  activePreset,
-  activeEdges,
-  onPreset,
-  onEdges,
-}: {
-  activePreset: 'architect' | 'artist' | 'cartoonist';
-  activeEdges: 'sharp' | 'rounded';
-  onPreset: (p: 'architect' | 'artist' | 'cartoonist') => void;
-  onEdges: (e: 'sharp' | 'rounded') => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <PropSection label={t('app.inspector.sloppiness')}>
-        <div className="flex gap-1.5">
-          <OptionButton label={t('app.inspector.architect')} active={activePreset === 'architect'} onClick={() => onPreset('architect')}>
-            <Ruler size={14} strokeWidth={1.75} aria-hidden />
-          </OptionButton>
-          <OptionButton label={t('app.inspector.artist')} active={activePreset === 'artist'} onClick={() => onPreset('artist')}>
-            <PenTool size={14} strokeWidth={1.75} aria-hidden />
-          </OptionButton>
-          <OptionButton label={t('app.inspector.cartoonist')} active={activePreset === 'cartoonist'} onClick={() => onPreset('cartoonist')}>
-            <Sparkles size={14} strokeWidth={1.75} aria-hidden />
-          </OptionButton>
-        </div>
-      </PropSection>
-      <PropSection label={t('app.inspector.edges')}>
-        <div className="flex gap-1.5">
-          <OptionButton label={t('app.inspector.sharp')} active={activeEdges === 'sharp'} onClick={() => onEdges('sharp')}>
-            <Square size={14} strokeWidth={1.75} aria-hidden />
-          </OptionButton>
-          <OptionButton label={t('app.inspector.rounded')} active={activeEdges === 'rounded'} onClick={() => onEdges('rounded')}>
-            <SquareRoundCorner size={14} strokeWidth={1.75} aria-hidden />
-          </OptionButton>
-        </div>
-      </PropSection>
-    </>
-  );
-}
-
-function SelectionFooterControls() {
-  const { t } = useTranslation();
-  const reorderSelected = useDocStore((s) => s.reorderSelected);
-  const duplicateSelected = useDocStore((s) => s.duplicateSelected);
-  const groupSelected = useDocStore((s) => s.groupSelected);
-  const deleteSelected = useDocStore((s) => s.deleteSelected);
-  return (
-    <>
-      <PropSection label={t('app.inspector.layers')}>
-        <div className="flex gap-1">
-          <OptionButton label={t('app.inspector.sendBack')} active={false} onClick={() => reorderSelected('back')}>
-            <ArrowDownToLine size={14} strokeWidth={1.75} aria-hidden />
-          </OptionButton>
-          <OptionButton label={t('app.inspector.sendBackward')} active={false} onClick={() => reorderSelected('backward')}>
-            <ArrowDown size={14} strokeWidth={1.75} aria-hidden />
-          </OptionButton>
-          <OptionButton label={t('app.inspector.bringForward')} active={false} onClick={() => reorderSelected('forward')}>
-            <ArrowUp size={14} strokeWidth={1.75} aria-hidden />
-          </OptionButton>
-          <OptionButton label={t('app.inspector.bringFront')} active={false} onClick={() => reorderSelected('front')}>
-            <ArrowUpToLine size={14} strokeWidth={1.75} aria-hidden />
-          </OptionButton>
-        </div>
-      </PropSection>
-      <PropSection label={t('app.inspector.actions')}>
-        <div className="flex gap-1.5">
-          <OptionButton label={t('app.edit.duplicate')} active={false} onClick={() => duplicateSelected()}>
-            <Copy size={14} strokeWidth={1.75} aria-hidden />
-          </OptionButton>
-          <OptionButton label={t('app.edit.group')} active={false} onClick={() => groupSelected()}>
-            <Group size={14} strokeWidth={1.75} aria-hidden />
-          </OptionButton>
-          <OptionButton label={t('app.inspector.delete')} active={false} onClick={() => deleteSelected()}>
-            <Trash2 size={14} strokeWidth={1.75} aria-hidden />
-          </OptionButton>
-        </div>
-      </PropSection>
-    </>
-  );
+  return <InspectorFor entity={entity} vals={vals} activeTool={activeTool} />;
 }

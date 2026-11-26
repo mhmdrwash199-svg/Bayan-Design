@@ -1,5 +1,6 @@
+import { useEffect, useRef, useState } from 'react';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
-import { ChevronDown, Icon } from '@bayan/ui-kit';
+import { ChevronDown, Icon, Tooltip } from '@bayan/ui-kit';
 import type { ToolDefinition, ToolGroupId } from './tool-definitions';
 
 export interface ToolButtonProps {
@@ -12,75 +13,150 @@ export interface ToolButtonProps {
   dock: 'top' | 'bottom';
   labelFor: (tool: ToolDefinition) => string;
   onSelect: (toolId: string) => void;
+  /** Group name shown as the flyout header. */
+  title: string;
   /** Roving tabindex index for keyboard navigation (design.md §15). */
   tabIndex?: number;
 }
 
-const faceClass = (groupHasActive: boolean, hasFlyout: boolean): string =>
-  `relative flex h-[var(--toolbutton-size)] w-[var(--toolbutton-size)] items-center justify-center border transition-colors duration-[120ms] ease-out ${
-    hasFlyout ? 'rounded-l-[var(--radius-tool)] pr-0.5' : 'rounded-[var(--radius-tool)]'
-  } ${
-    groupHasActive
-      ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]'
-      : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]'
+const LONG_PRESS_MS = 320;
+
+// Active state is icon colour only: no filled square under the glyph (design.md §7.2).
+const buttonClass = (groupHasActive: boolean): string =>
+  `relative flex h-[var(--toolbutton-size)] w-[var(--toolbutton-size)] items-center justify-center rounded-[var(--radius-tool)] border border-transparent transition-[background-color,color,transform] duration-[120ms] ease-out active:scale-[0.96] hover:bg-[var(--bg-secondary)] ${
+    groupHasActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
   }`;
 
-const chevronClass = (groupHasActive: boolean): string =>
-  `flex h-[var(--toolbutton-size)] w-4 items-center justify-center rounded-r-[var(--radius-tool)] border transition-colors duration-[120ms] ease-out ${
-    groupHasActive
-      ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]'
-      : 'border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]'
-  }`;
+function useLongPressFlyout(enabled: boolean, onOpen: () => void) {
+  const timerRef = useRef<number | null>(null);
+  const triggeredRef = useRef(false);
+
+  const cancel = (): void => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  const onPointerDown = (): void => {
+    triggeredRef.current = false;
+    if (!enabled) return;
+    cancel();
+    timerRef.current = window.setTimeout(() => {
+      triggeredRef.current = true;
+      onOpen();
+    }, LONG_PRESS_MS);
+  };
+
+  const consumeClick = (): boolean => {
+    cancel();
+    if (!triggeredRef.current) return false;
+    triggeredRef.current = false;
+    return true;
+  };
+
+  return { onPointerDown, cancel, consumeClick };
+}
 
 /**
- * ToolButton (design.md §11): the face button ACTIVATES the last-used tool;
- * the corner chevron opens the flyout toward the canvas. Separate buttons so
- * face clicks never open the menu (click = activate, chevron = flyout).
+ * Single square tool button (Excalidraw-style):
+ * - Click activates the tool immediately.
+ * - Long-press (320ms) or right-click opens the icon-only group flyout.
+ * No corner dot / label under the icon — the toolbar stays clean.
  */
-export function ToolButton({ faceTool, tools, activeToolId, dock, labelFor, onSelect, tabIndex }: ToolButtonProps) {
-  const active = faceTool.id === activeToolId;
-  const groupHasActive = tools.some((t) => t.id === activeToolId);
-  const openSide = dock === 'top' ? 'bottom' : 'top';
+export function ToolButton({ faceTool, tools, activeToolId, dock, labelFor, onSelect, title, tabIndex }: ToolButtonProps) {
+  const [open, setOpen] = useState(false);
   const hasFlyout = tools.length > 1;
+  const groupHasActive = tools.some((t) => t.id === activeToolId);
+  const hold = useLongPressFlyout(hasFlyout, () => { setOpen(true); });
+  const faceLabel = labelFor(faceTool);
+
+  // Picking any tool of the group dismisses the flyout (also covers keyboard).
+  useEffect(() => { setOpen(false); }, [activeToolId]);
 
   return (
-    <PopoverPrimitive.Root>
-      <span className="inline-flex">
+    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+      <PopoverPrimitive.Anchor asChild>
         <button
           type="button"
-          aria-label={labelFor(faceTool)}
-          aria-pressed={active}
+          title={faceLabel}
+          aria-label={faceLabel}
+          aria-pressed={faceTool.id === activeToolId}
+          aria-haspopup={hasFlyout ? 'menu' : undefined}
           tabIndex={tabIndex}
           data-active={groupHasActive}
-          className={faceClass(groupHasActive, hasFlyout)}
-          onClick={() => onSelect(faceTool.id)}
+          className={buttonClass(groupHasActive)}
+          onPointerDown={hold.onPointerDown}
+          onPointerUp={hold.cancel}
+          onPointerLeave={hold.cancel}
+          onClick={() => { if (!hold.consumeClick()) onSelect(faceTool.id); }}
+          onContextMenu={(e) => { if (!hasFlyout) return; e.preventDefault(); hold.cancel(); setOpen((prev) => !prev); }}
         >
-          <Icon icon={faceTool.icon} size={20} />
+          <Icon icon={faceTool.icon} size={24} />
+          {hasFlyout ? (
+            <ChevronDown
+              size={10}
+              strokeWidth={2}
+              aria-hidden
+              className="pointer-events-none absolute bottom-1 end-1 text-[var(--text-muted)]"
+            />
+          ) : null}
         </button>
-        {hasFlyout ? (
-          <PopoverPrimitive.Trigger asChild>
-            <button type="button" aria-label={`${labelFor(faceTool)} flyout`} className={chevronClass(groupHasActive)}>
-              <Icon icon={ChevronDown} size={16} />
-            </button>
-          </PopoverPrimitive.Trigger>
-        ) : null}
-      </span>
+      </PopoverPrimitive.Anchor>
       {hasFlyout ? (
-        <PopoverPrimitive.Portal>
-          <PopoverPrimitive.Content
-            side={openSide}
-            sideOffset={6}
-            align="center"
-            className="z-[var(--z-flyouts)] grid grid-cols-4 gap-1 rounded-[var(--radius-menu)] border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2 shadow-[var(--shadow-flyout)]"
-            onOpenAutoFocus={(e) => e.preventDefault()}
-          >
-            {tools.map((tool) => (
-              <FlyoutItem key={tool.id} tool={tool} active={tool.id === activeToolId} label={labelFor(tool)} onSelect={onSelect} />
-            ))}
-          </PopoverPrimitive.Content>
-        </PopoverPrimitive.Portal>
+        <FlyoutPopover
+          tools={tools}
+          activeToolId={activeToolId}
+          side={dock === 'top' ? 'bottom' : 'top'}
+          title={title}
+          labelFor={labelFor}
+          onSelect={(id) => { onSelect(id); setOpen(false); }}
+        />
       ) : null}
     </PopoverPrimitive.Root>
+  );
+}
+
+function FlyoutPopover({
+  tools,
+  activeToolId,
+  side,
+  title,
+  labelFor,
+  onSelect,
+}: {
+  tools: ToolDefinition[];
+  activeToolId: string;
+  side: 'top' | 'bottom';
+  title: string;
+  labelFor: (tool: ToolDefinition) => string;
+  onSelect: (toolId: string) => void;
+}) {
+  return (
+    <PopoverPrimitive.Portal>
+      <PopoverPrimitive.Content
+        side={side}
+        sideOffset={10}
+        align="center"
+        aria-label={title}
+        className="toolbar-flyout z-[var(--z-flyouts)] rounded-[var(--radius-panel)] border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5 shadow-[var(--shadow-flyout)]"
+        onOpenAutoFocus={(e) => { e.preventDefault(); }}
+      >
+        <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.09em] text-[var(--text-muted)]">{title}</p>
+        <div className="grid grid-cols-5 gap-1.5">
+          {tools.map((tool) => (
+            <FlyoutItem
+              key={tool.id}
+              tool={tool}
+              active={tool.id === activeToolId}
+              label={labelFor(tool)}
+              side={side === 'bottom' ? 'top' : 'bottom'}
+              onSelect={onSelect}
+            />
+          ))}
+        </div>
+      </PopoverPrimitive.Content>
+    </PopoverPrimitive.Portal>
   );
 }
 
@@ -88,27 +164,30 @@ function FlyoutItem({
   tool,
   active,
   label,
+  side,
   onSelect,
 }: {
   tool: ToolDefinition;
   active: boolean;
   label: string;
+  side: 'top' | 'bottom';
   onSelect: (toolId: string) => void;
 }) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={active}
-      onClick={() => onSelect(tool.id)}
-      className={`flex h-10 w-10 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-tool)] border ${
-        active
-          ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]'
-          : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]'
-      }`}
-    >
-      <Icon icon={tool.icon} size={18} />
-      <span className="max-w-[38px] truncate text-[9px] leading-none text-[var(--text-muted)]">{label}</span>
-    </button>
+    <Tooltip label={label} side={side}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={active}
+        onClick={() => onSelect(tool.id)}
+        className={`flex h-11 w-11 items-center justify-center rounded-[var(--radius-tool)] border transition-colors duration-[120ms] ${
+          active
+            ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]'
+            : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--border-default)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]'
+        }`}
+      >
+        <Icon icon={tool.icon} size={24} />
+      </button>
+    </Tooltip>
   );
 }

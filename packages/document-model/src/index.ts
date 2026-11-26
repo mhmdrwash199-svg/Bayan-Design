@@ -9,4 +9,6 @@ export * from './document';
 export * from './validate';
 export * from './factories';
 export * from './operations';
+export * from './shape-geometry';
+export * from './connector-geometry';
 export * from './type-utils';

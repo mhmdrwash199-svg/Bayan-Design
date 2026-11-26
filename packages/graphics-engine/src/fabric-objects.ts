@@ -4,32 +4,29 @@
  * Shapes & paths use Rough.js vector drawables for Artist/Cartoonist presets
  * (ERR-002: non-destructive vector styling, never rasterized).
  */
-import { Rect, Circle, Ellipse, Triangle, Polygon, Line, Path, Polyline, FabricText, Shadow as FabricShadow } from 'fabric';
+import { Rect, Circle, Ellipse, Triangle, Polygon, Line, Path, FabricText, Textbox } from 'fabric';
 import type { FabricObject } from 'fabric';
 import type { Drawable } from 'roughjs/bin/core';
-import type { AnyCanvasEntity, ShapeEntity, TextEntity, ConnectorEntity, FrameEntity, PathEntity, TableEntity } from '@bayan/document-model';
+import type { AnyCanvasEntity, ShapeEntity, TextEntity, FrameEntity, PathEntity } from '@bayan/document-model';
 import { paintOptions, fabricClassForShape, rectRadius, polygonPoints, textOptions } from './entity-mapping';
 import { isArchitectClean, StyleRenderer } from './style-renderer';
+import { buildConnector, buildTable, commonPaint, drawableOpsToSvgPath } from './fabric-connectors-tables';
+import { brushRibbonPathData, jitterPathPoints, polylinePathData, smoothPathData } from './path-geometry';
+
+export { commonPaint, drawableOpsToSvgPath };
 
 const sharedStyleRenderer = new StyleRenderer();
-
-function commonPaint(entity: AnyCanvasEntity): Record<string, unknown> {
-  const paint = paintOptions(entity);
-  return {
-    ...paint,
-    selectable: false,
-    evented: false,
-    shadow: paint.shadow
-      ? new FabricShadow({ color: paint.shadow.color, blur: paint.shadow.blur, offsetX: paint.shadow.offsetX, offsetY: paint.shadow.offsetY })
-      : undefined,
-  };
-}
 
 function roughDrawableForShape(entity: ShapeEntity, styleRenderer: StyleRenderer): Drawable | null {
   const paint = paintOptions(entity);
   const box = { x: paint.left, y: paint.top, w: Math.max(1, paint.width), h: Math.max(1, paint.height) };
   const kind = fabricClassForShape(entity);
-  if (kind === 'Rect') return styleRenderer.drawableFor(entity, 'rectangle', box);
+  if (kind === 'Rect') {
+    const radius = rectRadius(entity) ?? 0;
+    return radius > 0
+      ? styleRenderer.drawableForRoundedRect(entity, box, radius)
+      : styleRenderer.drawableFor(entity, 'rectangle', box);
+  }
   if (kind === 'Circle' || kind === 'Ellipse') return styleRenderer.drawableFor(entity, 'ellipse', box);
   if (kind === 'Line') return styleRenderer.drawableFor(entity, 'line', box);
   if (kind === 'Triangle') {
@@ -104,13 +101,18 @@ export function buildShape(entity: ShapeEntity, styleRenderer: StyleRenderer = s
   return [buildCleanShape(entity)];
 }
 
-/** Text entity -> FabricText (BiDi `direction`, ADR-010). */
+/**
+ * Text entity -> Textbox (BiDi `direction`, ADR-010). Wrapping to the entity
+ * width is what keeps the drawn glyphs inside the selection frame — a plain
+ * FabricText ignores the transform box and made the selection look broken.
+ */
 export function buildText(entity: TextEntity): FabricObject[] {
   const paint = paintOptions(entity);
   const t = textOptions(entity);
-  const textObj = new FabricText(t.text, {
+  const textObj = new Textbox(t.text, {
     left: paint.left,
     top: paint.top,
+    width: Math.max(24, paint.width),
     fontFamily: t.fontFamily,
     fontSize: t.fontSize,
     fontWeight: t.fontWeight,
@@ -120,6 +122,7 @@ export function buildText(entity: TextEntity): FabricObject[] {
     fill: t.fill,
     opacity: paint.opacity,
     angle: paint.angle,
+    splitByGrapheme: false,
     selectable: false,
     evented: false,
   });
@@ -129,8 +132,8 @@ export function buildText(entity: TextEntity): FabricObject[] {
     top: paint.top - 8,
     width: Math.max(140, paint.width),
     height: Math.max(100, paint.height),
-    rx: 8,
-    ry: 8,
+    rx: 10,
+    ry: 10,
     fill: entity.noteColor ?? paint.fill ?? '#F6E39C',
     stroke: paint.stroke,
     strokeWidth: paint.strokeWidth,
@@ -141,144 +144,98 @@ export function buildText(entity: TextEntity): FabricObject[] {
   return [bg, textObj];
 }
 
-/** Connector -> Line + optional arrowhead triangle. */
-export function buildConnector(entity: ConnectorEntity): FabricObject[] {
-  const common = commonPaint(entity);
-  const s = entity.startPoint;
-  const e = entity.endPoint;
-  const line = new Line([s.x, s.y, e.x, e.y] as [number, number, number, number], {
-    ...common,
-    left: Math.min(s.x, e.x),
-    top: Math.min(s.y, e.y),
-  });
-  if (entity.endArrow.kind === 'none') return [line];
-  const angleDeg = (Math.atan2(e.y - s.y, e.x - s.x) * 180) / Math.PI + 90;
-  const head = new Triangle({
-    left: e.x,
-    top: e.y,
-    width: 12,
-    height: 14,
-    angle: angleDeg,
-    originX: 'center',
-    originY: 'center',
-    fill: (common.stroke as string | null) ?? '#C58A57',
-    opacity: entity.style.opacity,
+/** Frame -> dashed Rect container + title badge. */
+export function buildFrame(entity: FrameEntity): FabricObject[] {
+  const paint = paintOptions(entity);
+  const box = new Rect({ ...commonPaint(entity), fill: entity.backgroundColor ?? null, strokeDashArray: [6, 4], rx: 10, ry: 10 });
+  const label = new FabricText(entity.title || 'Frame', {
+    left: paint.left + 8,
+    top: paint.top - 22,
+    fontSize: 13,
+    fontWeight: '600',
+    fill: paint.stroke ?? '#C58A57',
+    opacity: paint.opacity,
     selectable: false,
     evented: false,
   });
-  return [line, head];
+  return [box, label];
 }
 
-/** Frame -> dashed Rect container. */
-export function buildFrame(entity: FrameEntity): FabricObject {
-  return new Rect({ ...commonPaint(entity), fill: entity.backgroundColor ?? null, strokeDashArray: [6, 4], rx: 8, ry: 8 });
-}
-
-function buildTableRowCells(entity: TableEntity, rowIdx: number, left: number, y: number, stroke: string): FabricObject[] {
-  const items: FabricObject[] = [];
-  let x = left;
-  for (let c = 0; c < entity.columns; c++) {
-    const cw = entity.colWidths[c] ?? 120;
-    const rawVal = entity.cells[`${rowIdx}:${c}`]?.value;
-    const val = rawVal !== undefined && rawVal !== null ? String(rawVal) : '';
-    if (val) {
-      items.push(
-        new FabricText(val, {
-          left: x + 8,
-          top: y + 7,
-          fontSize: 13,
-          fontWeight: rowIdx === 0 ? '600' : '400',
-          fill: stroke,
-          selectable: false,
-          evented: false,
-        }),
-      );
-    }
-    x += cw;
+/** Tool-specific centreline: pen is sharp, pencil jittered, ink smoothed. */
+function pathDataForTool(entity: PathEntity, points: Array<{ x: number; y: number }>): string {
+  if (entity.tool === 'pen') return polylinePathData(points, entity.closed);
+  if (entity.tool === 'pencil') {
+    const amplitude = Math.max(0.5, (entity.style.stroke?.width ?? 2) * 0.22);
+    const jittered = jitterPathPoints(points, entity.drawingStyle.seed, amplitude);
+    return smoothPathData(jittered, 0.2, entity.closed);
   }
-  return items;
+  return smoothPathData(points, Math.max(0.35, entity.smoothing), entity.closed);
 }
 
-/** Table entity -> vector grid + text cells (P4.4 Excel import). */
-export function buildTable(entity: TableEntity): FabricObject[] {
+/** Brush mark: a tapered, filled vector ribbon (no stroke). */
+function buildBrushPath(
+  entity: PathEntity,
+  points: Array<{ x: number; y: number }>,
+  common: Record<string, unknown>,
+): FabricObject {
   const paint = paintOptions(entity);
-  const stroke = paint.stroke ?? '#8A9096';
-  const items: FabricObject[] = [
-    new Rect({
-      left: paint.left,
-      top: paint.top,
-      width: paint.width,
-      height: paint.height,
-      fill: paint.fill ?? 'transparent',
-      stroke,
-      strokeWidth: Math.max(1, paint.strokeWidth),
-      selectable: false,
-      evented: false,
-    }),
-  ];
-  let y = paint.top;
-  for (let r = 0; r < entity.rows; r++) {
-    if (r > 0) {
-      items.push(new Line([paint.left, y, paint.left + paint.width, y], { stroke, strokeWidth: 1, selectable: false, evented: false }));
-    }
-    items.push(...buildTableRowCells(entity, r, paint.left, y, stroke));
-    y += entity.rowHeights[r] ?? 32;
-  }
-  let x = paint.left;
-  for (let c = 0; c < entity.columns; c++) {
-    if (c > 0) {
-      items.push(new Line([x, paint.top, x, paint.top + paint.height], { stroke, strokeWidth: 1, selectable: false, evented: false }));
-    }
-    x += entity.colWidths[c] ?? 120;
-  }
-  return items;
+  const ribbon = brushRibbonPathData(points, Math.max(1.5, paint.strokeWidth), entity.smoothing);
+  return new Path(ribbon, {
+    ...common,
+    left: undefined,
+    top: undefined,
+    fill: paint.stroke ?? undefined,
+    stroke: null,
+    strokeWidth: 0,
+  });
 }
 
-/** Path -> vector stroke (clean polylines in Architect, Rough.js vector in Artist/Cartoonist). */
+/** Rough.js recreation of the smooth ink path (Artist/Cartoonist presets). */
+function roughInkPath(
+  entity: PathEntity,
+  styleRenderer: StyleRenderer,
+  d: string,
+): Path | null {
+  const drawable = styleRenderer.drawableForSvgPath(entity, d);
+  const roughD = drawableOpsToSvgPath(drawable.sets, 'path');
+  return roughD ? new Path(roughD, { ...commonPaint(entity), left: undefined, top: undefined, fill: undefined }) : null;
+}
+
+/** Per-tool line decoration: technical miter for pen, flat cap for marker. */
+function lineDecoration(tool: PathEntity['tool']): Record<string, unknown> {
+  if (tool === 'pen') return { strokeLineJoin: 'miter' };
+  if (tool === 'highlighter') return { strokeLineCap: 'butt' };
+  return {};
+}
+
+/** A single click (no segment yet) still shows a tiny dot. */
+function singlePointPath(point: { x: number; y: number } | undefined, common: Record<string, unknown>): FabricObject {
+  return new Circle({ ...common, left: point?.x ?? 0, top: point?.y ?? 0, radius: 1 });
+}
+
+/**
+ * Path -> vector stroke. Every tool has its own geometry: pen = technical
+ * polyline, pencil = dry jitter, freehand = smooth ink (Rough.js when the
+ * drawing style is Artist/Cartoonist), brush = tapered filled ribbon,
+ * highlighter = wide translucent flat-capped marker.
+ */
 export function buildPath(entity: PathEntity, styleRenderer: StyleRenderer = sharedStyleRenderer): FabricObject {
   const common = commonPaint(entity);
   const points = entity.points.map((p) => ({ x: p.x, y: p.y }));
-  if (points.length < 2) {
-    return new Circle({ ...common, left: points[0]?.x ?? 0, top: points[0]?.y ?? 0, radius: 1 });
+  if (points.length < 2) return singlePointPath(points[0], common);
+  if (entity.tool === 'brush') return buildBrushPath(entity, points, common);
+  const d = pathDataForTool(entity, points);
+  if (entity.tool === 'freehand' && !isArchitectClean(entity)) {
+    const roughPath = roughInkPath(entity, styleRenderer, d);
+    if (roughPath) return roughPath;
   }
-  if (isArchitectClean(entity)) {
-    return new Polyline(points, { ...common, fill: undefined });
-  }
-  const drawable = styleRenderer.drawableForPath(entity, points, entity.closed);
-  const d = drawableOpsToSvgPath(drawable.sets, 'path');
-  return new Path(d, { ...common, fill: undefined });
-}
-
-/** Convert rough OpSets to an SVG path d-string (vector, never rasterized). */
-export function drawableOpsToSvgPath(
-  sets: Array<{ type: string; ops: Array<{ op: string; data: number[] }> }>,
-  filterType: 'path' | 'fillSketch' = 'path',
-): string {
-  const parts: string[] = [];
-  for (const set of sets) {
-    if (set.type !== filterType) continue;
-    const segments: string[] = [];
-    for (const op of set.ops) {
-      const segment = opToSegment(op);
-      if (segment !== '') segments.push(segment);
-    }
-    if (segments.length > 0) parts.push(segments.join(' '));
-  }
-  return parts.join(' ');
-}
-
-function opToSegment(op: { op: string; data: number[] }): string {
-  if (op.op === 'move') {
-    const [x, y] = op.data as unknown as [number, number];
-    return `M${x} ${y}`;
-  }
-  if (op.op === 'lineTo') {
-    const [x, y] = op.data as unknown as [number, number];
-    return `L${x} ${y}`;
-  }
-  if (op.op !== 'bcurveTo') return '';
-  const [x1, y1, x2, y2, x, y] = op.data as unknown as [number, number, number, number, number, number];
-  return `C${x1} ${y1} ${x2} ${y2} ${x} ${y}`;
+  return new Path(d, {
+    ...common,
+    left: undefined,
+    top: undefined,
+    fill: undefined,
+    ...lineDecoration(entity.tool),
+  });
 }
 
 /** Map any drawable entity to one or more Fabric primitives. */
@@ -289,9 +246,9 @@ export function toFabricObjects(entity: AnyCanvasEntity): FabricObject[] {
     case 'text':
       return buildText(entity);
     case 'connector':
-      return buildConnector(entity);
+      return buildConnector(entity, sharedStyleRenderer);
     case 'frame':
-      return [buildFrame(entity)];
+      return buildFrame(entity);
     case 'path':
       return [buildPath(entity)];
     case 'table':

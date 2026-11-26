@@ -1,9 +1,56 @@
-//! `.bayan` save/open + Excel import/export + autosave commands (P4).
+//! `.bayan` save/open + binary export/import + Excel I/O + autosave (P4).
 //! Thin delegates to bayan-core (agent.md §11).
 
+use base64::engine::general_purpose::STANDARD;
+use base64::Engine as _;
 use bayan_core::BayanContainer;
+use std::path::Path;
 
 use crate::PrefsDb;
+
+/// Exports can be large (4K PNGs, PDFs). Keep a hard ceiling so a malformed
+/// payload can never exhaust memory (ERR-013: treat IPC input as untrusted).
+const MAX_BINARY_BYTES: usize = 512 * 1024 * 1024;
+
+/// Write arbitrary bytes (PNG/JPG/WebP/SVG/PDF) to a user-chosen path.
+/// Base64 avoids JSON number-array overhead for multi-megabyte exports.
+#[tauri::command]
+pub fn write_file_base64(path: String, data_base64: String) -> Result<usize, bayan_core::AppError> {
+    let bytes =
+        STANDARD
+            .decode(data_base64.as_bytes())
+            .map_err(|e| bayan_core::AppError::ParseError {
+                message: "invalid base64 export payload".to_string(),
+                cause: Some(e.to_string()),
+            })?;
+    if bytes.len() > MAX_BINARY_BYTES {
+        return Err(bayan_core::AppError::ValidationError {
+            message: format!("file exceeds the {} byte limit", MAX_BINARY_BYTES),
+            context: None,
+        });
+    }
+    bayan_core::atomic_write(Path::new(&path), &bytes)
+}
+
+/// Read a user-chosen import file and return base64 bytes.
+#[tauri::command]
+pub fn read_file_base64(path: String) -> Result<String, bayan_core::AppError> {
+    let meta = std::fs::metadata(&path).map_err(|e| bayan_core::AppError::FileLoadError {
+        message: format!("cannot inspect file {path}"),
+        cause: Some(e.to_string()),
+    })?;
+    if meta.len() > MAX_BINARY_BYTES as u64 {
+        return Err(bayan_core::AppError::ValidationError {
+            message: format!("file exceeds the {} byte limit", MAX_BINARY_BYTES),
+            context: None,
+        });
+    }
+    let bytes = std::fs::read(&path).map_err(|e| bayan_core::AppError::FileLoadError {
+        message: format!("cannot read file {path}"),
+        cause: Some(e.to_string()),
+    })?;
+    Ok(STANDARD.encode(bytes))
+}
 
 /// Save a `.bayan` container: the frontend sends filename -> base64-less bytes
 /// via raw JSON payload entries (small files); assets pass as binary arrays.
@@ -68,6 +115,21 @@ pub fn autosave_snapshot(
     )
     .map_err(bayan_core::AppError::from)?;
     Ok(conn.last_insert_rowid())
+}
+
+/// `.bayan` path passed by the OS file association (first existing match).
+/// Returns null for normal launches and for shortcut flag arguments.
+#[tauri::command]
+pub fn startup_project_path() -> Option<String> {
+    std::env::args().skip(1).find_map(|arg| {
+        let path = std::path::PathBuf::from(&arg);
+        let is_bayan = path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .map(|ext| ext.eq_ignore_ascii_case("bayan"))
+            .unwrap_or(false);
+        (is_bayan && path.is_file()).then(|| path.to_string_lossy().into_owned())
+    })
 }
 
 /// Fetch the latest autosave payload for a project (crash recovery).

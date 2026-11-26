@@ -7,9 +7,14 @@ import { useDocStore } from '../../stores/doc-store';
 
 export function useCanvasKeyboard(): void {
   useEffect(() => {
+    const isTyping = (): boolean => {
+      const el = document.activeElement;
+      return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable);
+    };
     const down = (e: KeyboardEvent): void => {
+      // Never hijack keys while the inline text editor (or any field) has focus.
+      if (isTyping()) return;
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (document.activeElement instanceof HTMLInputElement) return;
         useDocStore.getState().deleteSelected();
         return;
       }

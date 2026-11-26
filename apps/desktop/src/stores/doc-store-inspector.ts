@@ -15,7 +15,7 @@ import { commitTransition } from './doc-store-actions';
 export function actionUpdateSelectedStyle(
   api: StoreApi,
   engine: HistoryEngine,
-  patch: { opacity?: number; fillColor?: string | null; strokeColor?: string; strokeWidth?: number },
+  patch: { opacity?: number; fillColor?: string | null; strokeColor?: string; strokeWidth?: number; lineJoin?: 'miter' | 'round' },
 ): void {
   const { bundle, activePageId, selectedIds } = api.get();
   const page = bundle.pages[activePageId];
@@ -32,7 +32,7 @@ export function actionUpdateSelectedStyle(
 
 function applyStylePatch(
   style: AnyCanvasEntity['style'],
-  patch: { opacity?: number; fillColor?: string | null; strokeColor?: string; strokeWidth?: number },
+  patch: { opacity?: number; fillColor?: string | null; strokeColor?: string; strokeWidth?: number; lineJoin?: 'miter' | 'round' },
 ): AnyCanvasEntity['style'] {
   const next = { ...style };
   if (patch.opacity !== undefined) next.opacity = Math.max(0, Math.min(1, patch.opacity));
@@ -43,7 +43,11 @@ function applyStylePatch(
     next.stroke = { ...next.stroke, color: patch.strokeColor };
   }
   if (patch.strokeWidth !== undefined && next.stroke) {
-    next.stroke = { ...next.stroke, width: Math.max(0, patch.strokeWidth) };
+    // Free width 0.5–32 px; keep it continuous so drawing tools can use any size.
+    next.stroke = { ...next.stroke, width: Math.min(32, Math.max(0.5, patch.strokeWidth)) };
+  }
+  if (patch.lineJoin !== undefined && next.stroke) {
+    next.stroke = { ...next.stroke, lineJoin: patch.lineJoin };
   }
   return next;
 }
@@ -84,12 +88,27 @@ export function actionDuplicateSelected(api: StoreApi, engine: HistoryEngine): v
   for (const id of selectedIds) {
     const entity = page.entities[id];
     if (!entity) continue;
-    copies.push({
-      ...entity,
-      id: createId(),
-      name: `${entity.name} copy`,
-      transform: { ...entity.transform, x: entity.transform.x + 20, y: entity.transform.y + 20 },
-    } as AnyCanvasEntity);
+    const id2 = createId() as EntityId;
+    const name = `${entity.name} copy`;
+    const transform = { ...entity.transform, x: entity.transform.x + 20, y: entity.transform.y + 20 };
+    // Connector geometry lives in start/end/waypoints, not the transform: a
+    // plain transform offset produced an exact overlapping copy that looked
+    // like duplication did nothing at all.
+    if (entity.type === 'connector') {
+      copies.push({
+        ...entity,
+        id: id2,
+        name,
+        transform,
+        startPoint: { x: entity.startPoint.x + 20, y: entity.startPoint.y + 20 },
+        endPoint: { x: entity.endPoint.x + 20, y: entity.endPoint.y + 20 },
+        startBinding: null,
+        endBinding: null,
+        waypoints: entity.waypoints.map((p) => ({ x: p.x + 20, y: p.y + 20 })),
+      });
+      continue;
+    }
+    copies.push({ ...entity, id: id2, name, transform });
   }
   if (copies.length === 0) return;
   const prev = engine.document;

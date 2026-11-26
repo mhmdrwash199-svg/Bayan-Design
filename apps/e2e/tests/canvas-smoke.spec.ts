@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { enterWorkspace } from './workspace';
 
 /**
  * Phase 2 canvas smoke test (ADR-008 validation): drives the vite dev server
@@ -27,8 +28,7 @@ async function dragRect(page: Page): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('http://localhost:5173');
-  await expect(page.getByRole('application', { name: 'Bayan Design' })).toBeVisible();
+  await enterWorkspace(page);
   await expect
     .poll(async () => {
       const state = await page.evaluate(() => {

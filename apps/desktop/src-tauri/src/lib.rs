@@ -103,6 +103,9 @@ pub fn run() {
     };
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(info)
         .manage(PrefsDb(Mutex::new(conn)))
         .invoke_handler(tauri::generate_handler![
@@ -111,10 +114,13 @@ pub fn run() {
             get_preference,
             files::save_bayan,
             files::open_bayan,
+            files::write_file_base64,
+            files::read_file_base64,
             files::import_excel,
             files::export_xlsx,
             files::autosave_snapshot,
             files::restore_autosave,
+            files::startup_project_path,
             set_preference,
             get_all_preferences
         ])

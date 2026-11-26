@@ -74,6 +74,20 @@ describe('StyleRenderer determinism (ERR-002, ERR-015)', () => {
     expect(JSON.stringify(d1.sets)).not.toBe(JSON.stringify(d2.sets));
   });
 
+  it('rough rounded rectangles follow the radius and cache per radius', () => {
+    const renderer = new StyleRenderer();
+    const entity = shape('artist', { shapeKind: 'rounded-rect', cornerRadius: 32 });
+    const box = { x: 0, y: 0, w: 200, h: 100 };
+    const d1 = renderer.drawableForRoundedRect(entity, box, 32);
+    const d2 = renderer.drawableForRoundedRect(entity, box, 32);
+    expect(d1).toBe(d2);
+    expect(d1.sets.length).toBeGreaterThan(0);
+    const sharp = renderer.drawableFor(entity, 'rectangle', box);
+    const d8 = renderer.drawableForRoundedRect(entity, box, 8);
+    expect(JSON.stringify(d1.sets)).not.toBe(JSON.stringify(sharp.sets));
+    expect(JSON.stringify(d1.sets)).not.toBe(JSON.stringify(d8.sets));
+  });
+
   it('roughOptions maps DrawingStyleModel to Rough options (entity.md §4.3)', () => {
     const artist = shape('artist');
     const options = roughOptions(artist);

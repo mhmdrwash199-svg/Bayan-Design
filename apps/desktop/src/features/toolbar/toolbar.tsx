@@ -6,6 +6,7 @@ import { useUiStore } from '../../stores/ui-store';
 import { TOOL_GROUP_ORDER, TOOL_GROUP_LABEL_KEYS, groupDefaultTool, toolsByGroup } from './tool-definitions';
 import type { ToolDefinition, ToolGroupId } from './tool-definitions';
 import { ToolButton } from './tool-button';
+import { ColorPanel } from './color-panel';
 
 /**
  * Main horizontal toolbar (design.md §7): grouped tools with flyouts, dockable
@@ -48,7 +49,7 @@ export function Toolbar() {
       role="toolbar"
       aria-label={t('app.name')}
       data-dock={dock}
-      className="pointer-events-auto z-[var(--z-toolbar)] flex items-center justify-center gap-1.5 rounded-[var(--radius-panel)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5 shadow-[var(--shadow-panel)]"
+      className="pointer-events-auto z-[var(--z-toolbar)] flex items-center justify-center gap-0.5 rounded-[var(--radius-panel)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-2 shadow-[var(--shadow-panel)]"
     >
       <ToolbarGroups
         activeTool={activeTool}
@@ -57,6 +58,8 @@ export function Toolbar() {
         labelFor={labelFor}
         onSelect={select}
       />
+      <span aria-hidden className="mx-1.5 h-7 w-px bg-[var(--border-default)]" />
+      <ColorPanel />
       <OverflowMenu labelFor={labelFor} onSelect={setActiveTool} />
     </div>
   );
@@ -75,9 +78,10 @@ function ToolbarGroups({
   labelFor: (tool: ToolDefinition) => string;
   onSelect: (toolId: string, group: ToolGroupId) => void;
 }) {
+  const { t } = useTranslation();
   return GROUPS.map(({ group, tools }, index) => (
-    <div key={group} className="flex items-center gap-1">
-      {index > 0 ? <span aria-hidden className="mx-1.5 h-5 w-px bg-[var(--border-default)]" /> : null}
+    <div key={group} className="flex items-center gap-0.5">
+      {index > 0 ? <span aria-hidden className="mx-1.5 h-7 w-px bg-[var(--border-default)]" /> : null}
       <ToolButton
         group={group}
         tools={tools}
@@ -85,6 +89,7 @@ function ToolbarGroups({
         activeToolId={activeTool}
         dock={dock}
         labelFor={labelFor}
+        title={t(`app.toolbar.groups.${TOOL_GROUP_LABEL_KEYS[group]}`)}
         onSelect={(id) => onSelect(id, group)}
       />
     </div>
@@ -101,11 +106,11 @@ function OverflowMenu({ labelFor, onSelect }: { labelFor: (t: ToolDefinition) =>
         <button
           type="button"
           aria-label={t('app.toolbar.overflow')}
-          className="flex h-[var(--toolbutton-size)] w-8 items-center justify-center rounded-[var(--radius-tool)] border border-transparent text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
+          className="flex h-[var(--toolbutton-size)] w-11 items-center justify-center rounded-[var(--radius-tool)] border border-transparent text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
         >
           <Tooltip label={t('app.toolbar.overflow')}>
             <span className="inline-flex">
-              <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden />
+              <MoreHorizontal size={20} strokeWidth={1.75} aria-hidden />
             </span>
           </Tooltip>
         </button>
@@ -114,6 +119,7 @@ function OverflowMenu({ labelFor, onSelect }: { labelFor: (t: ToolDefinition) =>
         <PopoverPrimitive.Content
           side={dock === 'top' ? 'bottom' : 'top'}
           sideOffset={6}
+          data-overflow-menu
           className="z-[var(--z-flyouts)] max-h-80 w-56 overflow-auto rounded-[var(--radius-menu)] border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2 shadow-[var(--shadow-flyout)]"
         >
           {TOOL_GROUP_ORDER.map((group) => (

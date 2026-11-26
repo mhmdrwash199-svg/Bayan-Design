@@ -8,9 +8,10 @@ import type { FabricObject } from 'fabric';
 import type { Camera } from '@bayan/shared-types';
 import { worldToScreen } from '@bayan/canvas-controller';
 import type { Viewport } from '@bayan/canvas-controller';
-import type { IRendererAdapter, RenderDiff, RenderOp, RenderTarget } from './types';
+import type { BitmapExportOptions, BitmapExportResult, IRendererAdapter, RenderDiff, RenderOp, RenderTarget } from './types';
 import { toFabricObjects } from './fabric-objects';
 import { needsRebuild } from './render-diff';
+import { exportSceneBitmap } from './bitmap-export';
 
 type Scene = { canvas: FabricCanvas; viewport: Viewport };
 
@@ -82,6 +83,10 @@ export function createFabricRenderer(): IRendererAdapter {
     setCamera(next: Camera): void {
       camera = next;
       if (scene) syncTransform(scene.canvas, camera, scene.viewport);
+    },
+    async exportBitmap(options: BitmapExportOptions): Promise<BitmapExportResult> {
+      if (!scene) throw new Error('Canvas is not ready for export');
+      return exportSceneBitmap(scene.canvas, options);
     },
     dispose(): void {
       objects.clear();
