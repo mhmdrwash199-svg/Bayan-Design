@@ -37,12 +37,12 @@ may show an "unrecognized app" warning; choose **More info** then **Run anyway**
 The updater endpoint is compiled into the executable, so it must be set before
 the first real build.
 
-The release repository is **`mhmdwrash199-svg/Bayan-Design`** (public), and the
+The release repository is **`mhmdrwash199-svg/Bayan-Design`** (public), and the
 endpoint in `apps/desktop/src-tauri/tauri.conf.json` is already set to:
 
 ```json
 "endpoints": [
-  "https://github.com/mhmdwrash199-svg/Bayan-Design/releases/latest/download/latest.json"
+  "https://github.com/mhmdrwash199-svg/Bayan-Design/releases/latest/download/latest.json"
 ]
 ```
 
@@ -53,7 +53,7 @@ header instead.
 Connect the local repository and push:
 
 ```powershell
-git remote add origin https://github.com/mhmdwrash199-svg/Bayan-Design.git
+git remote add origin https://github.com/mhmdrwash199-svg/Bayan-Design.git
 git push -u origin main
 ```
 
